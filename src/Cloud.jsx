@@ -1,7 +1,9 @@
 import React,{useState,useEffect} from 'react'
 import {createClient} from '@supabase/supabase-js'
 import {merge,same} from './syncMerge'
-const url=import.meta.env.VITE_KARATE_SUPABASE_URL,key=import.meta.env.VITE_KARATE_SUPABASE_PUBLISHABLE_KEY
+// Public browser configuration. Access is enforced by Supabase Auth and RLS.
+const url=import.meta.env.VITE_KARATE_SUPABASE_URL||'https://qsodrxonegixnughkfas.supabase.co'
+const key=import.meta.env.VITE_KARATE_SUPABASE_PUBLISHABLE_KEY||'sb_publishable_saKWQ3tZn9iagq3RMBphuw_vvNOZ8FW'
 const db=url&&key?createClient(url,key,{auth:{storageKey:'kloud-session',detectSessionInUrl:false}}):null
 const allowed=k=>/^(karate_|kl_|karate-history$|karate-progress$|options3$|dojoPlans1$)/.test(k)&&k!=='karate_life_active_profile'
 function collect(){
@@ -25,7 +27,7 @@ function storage(k,value,video=false){
  }
  })
 }
-let running=false,info=db?'Synchronisation désactivée':'Projet gratuit à connecter',problem='',needsReload=false
+let running=false,info=db?(localStorage.getItem('kloud-on')?'Vérification de la synchronisation…':'Prêt à connecter cet appareil'):'Projet gratuit à connecter',problem='',needsReload=false
 const set=(s,err='')=>{info=s;problem=err;window.dispatchEvent(new Event('kloud-change'))}
 function safe(){return !document.hidden&&!document.querySelector('.dlframe,[role=dialog],dialog[open],.kl-modal')&&!document.activeElement?.matches('input,textarea,select,[contenteditable]')}
 async function media(owner,payload){
@@ -56,11 +58,12 @@ async function media(owner,payload){
  return skip?skip+' vidéo(s) manquante(s) ou hors limite. Vérifie les originaux.':''
 }
 async function run(resolve=''){
- if(!db||running||needsReload||!navigator.onLine||!localStorage.getItem('kloud-on')||!safe())return
+ if(!navigator.onLine)return set('Hors ligne · synchronisation à la reconnexion')
+ if(!db||running||needsReload||!localStorage.getItem('kloud-on')||!safe())return
  running=true
  try{
  const {data:{session}}=await db.auth.getSession()
- if(!session)return set('Connexion requise')
+ if(!session){localStorage.removeItem('kloud-on');return set('Reconnexion requise')}
  const owner=session.user.id
  if(owner!==localStorage.getItem('kloud-on')||owner!==localStorage.getItem('kloud-owner'))throw Error('Compte différent du compte lié à cet appareil.')
  const input=collect(),base=await storage(owner)
@@ -123,25 +126,37 @@ export default function Cloud(){
  const [,draw]=useState(0),[message,say]=useState('')
  useEffect(()=>{const update=()=>draw(n=>n+1);window.addEventListener('kloud-change',update);return()=>window.removeEventListener('kloud-change',update)},[])
  const enabled=!!localStorage.getItem('kloud-on')
+ const [connection,report]=useState('')
+ useEffect(()=>{
+ if(!db||enabled)return
+ let active=true
+ db.from('karate_state').select('version').limit(1).then(({error})=>{
+ if(!active)return
+ if(error?.code==='42501')report('Serveur joint · accès anonyme bloqué')
+ else if(error)report('Vérification du serveur impossible · '+error.message)
+ else report('Serveur joint')
+ })
+ return()=>{active=false}
+ },[enabled])
  async function login(e){
  e.preventDefault()
  const f=new FormData(e.target),auth={email:String(f.get('email')).trim(),password:String(f.get('password'))}
  const signup=e.nativeEvent.submitter.value==='new'
- const {data,error}=signup?await db.auth.signUp(auth):await db.auth.signInWithPassword(auth)
- if(error)return say(error.message)
- if(!data.session)return say('Confirme le courriel puis connecte-toi sur cet appareil.')
+ const {data,error}=signup?await db.auth.signUp({...auth,options:{emailRedirectTo:location.origin+'/'}}):await db.auth.signInWithPassword(auth)
+ if(error)return say(error.message==='Invalid login credentials'?'Vérifie ton courriel et ton mot de passe. Crée d’abord ton compte sur le premier appareil.':error.message)
+ if(!data.session)return say('Ouvre le lien reçu par courriel, puis reviens ici et choisis « Connecter cet appareil » avec le même mot de passe.')
  const id=data.session.user.id,old=localStorage.getItem('kloud-owner')
  if(old&&old!==id){await db.auth.signOut({scope:'local'});return say('Cet appareil contient déjà les données d’un autre compte.')}
  localStorage.setItem('kloud-owner',id);localStorage.setItem('kloud-on',id);say('');set('Connexion établie');document.activeElement?.blur();await run('manual')
  }
  async function disconnect(){localStorage.removeItem('kloud-on');await db.auth.signOut({scope:'local'});set('Déconnecté · copie locale conservée')}
  return <section className="klReg" style={{background:'white',padding:20,marginBottom:20,borderRadius:16,color:'#173136'}}>
- <h2 style={{fontSize:22,fontWeight:800}}>Synchronisation Supabase</h2><p role="status">{message||info}</p>
+ <style>{".kl-cloud-form input:not([type=checkbox]){padding:12px;border-radius:10px;border:1px solid #9fb0b1;font-size:16px}.klReg button{padding:11px 16px;border-radius:10px;background:#133e42;color:white;cursor:pointer}.kl-cloud-form button[value=new]{background:#eabc5e;color:#182425}"}</style><h2 style={{fontSize:22,fontWeight:800}}>Synchronisation Supabase</h2><p role="status">{message||info}</p>{!enabled&&<p>{connection}</p>}
  <p>Le compte regroupe tous les profils, y compris les bilans de santé, les programmes, les résultats et les vidéos de la bibliothèque. Utilise le même compte sur tes appareils personnels.</p>
  {!db?<p>Aucune donnée envoyée. La connexion nécessite un projet Supabase gratuit configuré.</p>:enabled?<div>
  <button onClick={()=>run('manual')}>Synchroniser maintenant</button> · <button onClick={disconnect}>Déconnecter cet appareil</button>
  {problem==='conflict'&&<div>{['local','cloud'].map(v=><button key={v} onClick={()=>confirm('Utiliser cette version pour l’ensemble du compte ? Une copie des deux versions restera dans ce navigateur.')&&run(v)}>Garder la version {v==='local'?'locale':'distante'}</button>)}</div>}</div>:
- <form onSubmit={login} style={{display:'grid',gap:10,maxWidth:460}}>
+ <form onSubmit={login} className="kl-cloud-form" style={{display:"grid",gap:10,maxWidth:460}}><strong>Premier appareil · Créer mon compte</strong><span>Sur les appareils suivants, choisis « Connecter cet appareil ».</span>
  <input required name="email" type="email" placeholder="Courriel" autoComplete="username"/>
  <input required name="password" type="password" minLength={10} autoComplete="current-password" placeholder="Mot de passe (10 caractères minimum)"/>
  <label><input required type="checkbox"/> Synchroniser les données de tous mes profils et les vidéos sur ce compte privé.</label>
