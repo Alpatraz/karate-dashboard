@@ -36,13 +36,22 @@ export default function StudioHub({ctx}){
  const [title,setTitle]=useState(''),[link,setLink]=useState(''),[file,setFile]=useState(null),[busy,setBusy]=useState(false)
  const frame=useRef(null),popup=useRef(null)
  const plans=arr(pk),pending=arr(rk).filter(r=>!data.sessions.some(s=>s.id==='studio-'+r.id))
- const seen=new Set(),media=[],channels=[]
+ const seen=new Set(),media=[],channels=[],prefKey='kl_playback_'+profile.id
+ const prefs=readJSON(prefKey,{})
+ const learned=Object.values(readJSON('karate_tech_base_'+profile.id,{})).filter(x=>x?.statut==='appris').length
+ function updateSource(v,change){
+ const old=readJSON(prefKey,{})
+ const value={...old[v.original],...change}
+ if(value.url&&source(value.url)!=='Facebook')return tell('Utilise le lien https du Reel Facebook.')
+ if(!writeJSON(prefKey,{...old,[v.original]:value}))return tell('Espace insuffisant.')
+ refresh(n=>n+1)
+ }
  for(const v of [...arr(mk),...arr('karate_videos'),...data.techniques,...data.sessions]){
  const url=String(v.url||v.videoUrl||'').trim(),key=v.fileId||url
  if(!key||seen.has(key))continue
  seen.add(key)
  if(!v.fileId&&(v.type==='channel'||/youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(url))&&source(url)){channels.push({url,name:v.channel||String(v.titre||v.title||'Chaîne').replace(/ — vidéo \d+$/,'')});continue}
- media.push({name:v.titre||v.title||'Vidéo',type:v.theme||v.category||'Kata',url,fileId:v.fileId||'',provider:v.fileId?'Personnel':source(url)||'Autre lien'})
+ media.push({name:v.titre||v.title||'Vidéo',type:v.theme||v.category||'Kata',original:url,external:prefs[url]?.external??v.external,url:source(prefs[url]?.url)==='Facebook'?prefs[url].url:url,fileId:v.fileId||'',provider:v.fileId?'Personnel':source(url)||'Autre lien'})
  }
  useEffect(()=>{
  if(!location.hash.startsWith('#studio/import/'))return
@@ -50,12 +59,12 @@ export default function StudioHub({ctx}){
  const bytes=Uint8Array.from(atob(location.hash.slice(15)),x=>x.charCodeAt(0))
  const list=JSON.parse(new TextDecoder().decode(bytes))
  if(!Array.isArray(list)||list.length>50)throw Error()
- receive(list.filter(x=>Array.isArray(x)&&x.length===3&&x.every(v=>typeof v==='string')&&['YouTube','Facebook'].includes(source(x[2]))))
+ receive(list.filter(x=>Array.isArray(x)&&(x.length===3||x.length===4)&&x.every(v=>typeof v==='string')&&['YouTube','Facebook'].includes(source(x[2]))))
  }catch{tell('Code de transfert invalide.')}
  window.history.replaceState(null,'',location.pathname+'#studio')
  },[])
  function share(){
- const list=[...media.filter(x=>['YouTube','Facebook'].includes(x.provider)).map(x=>[x.name,x.type,x.url]),...channels.map(x=>[x.name,'channel',x.url])]
+ const list=[...media.filter(x=>['YouTube','Facebook'].includes(x.provider)).map(x=>[x.name,x.type,x.url,x.external?'1':'0']),...channels.map(x=>[x.name,'channel',x.url])]
  if(!list.length)return tell('Aucun lien YouTube ou Facebook à copier.')
  const bytes=new TextEncoder().encode(JSON.stringify(list))
  if(bytes.length>1550)return tell('Trop de liens pour un seul QR. Utilise la sauvegarde dans Réglages.')
@@ -63,9 +72,9 @@ export default function StudioHub({ctx}){
  }
  function importLinks(){
  const rows=[]
- for(const [name,type,url] of incoming){
+ for(const [name,type,url,external] of incoming){
  if(seen.has(url))continue
- seen.add(url);rows.push({id:uid(),titre:name,theme:type,url,type:type==='channel'?'channel':'single'})
+ seen.add(url);rows.push({id:uid(),titre:name,theme:type,url,external:external==='1',type:type==='channel'?'channel':'single'})
  }
  if(!writeJSON(mk,[...rows,...arr(mk)]))return tell('Espace insuffisant pour la copie.')
  receive([]);tell(rows.length+' liens ajoutés à ce profil. Les données existantes sont conservées.')
@@ -108,7 +117,7 @@ export default function StudioHub({ctx}){
  return <section className="dojoLife" data-version={tick}>
  <style>{styles}</style>
  <div className="dlhero">
- <div><small>KARATÉ LIFE　 /　 {profile.nom}</small><h1>Studio</h1><p>{plans.length?plans.length+' séances':'Mes appuis'}　·　{media.length} vidéos　·　{data.techniques.length} fiches</p></div>
+ <div><small>KARATÉ LIFE　 /　 {profile.nom}</small><h1>Studio</h1><p>{plans.length?plans.length+' séances':'Mes appuis'}　·　{media.length} vidéos　·　{learned} techniques acquises</p></div>
  <div className="dlrow"><button className="dlgold" onClick={()=>go('studio')}><Play/> Préparer ma séance</button><button onClick={()=>go('tv')}><Tv/> Diffuser</button></div>
  </div>
  <div className="dlrow dltools">
@@ -132,13 +141,19 @@ export default function StudioHub({ctx}){
  <div className="dlrow"><label className="dlsearch"><Search/><input type="search" placeholder="Rechercher un kata, un exercice…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
  <select aria-label="Filtrer les vidéos" value={filter} onChange={e=>setFilter(e.target.value)}>{['Tout','Personnel','YouTube','Facebook','Fichier web','Autre lien'].map(k=><option key={k}>{k}</option>)}</select></div>
  {plans.length>0&&<label className="dlrow dlplan">Ajouter les vidéos à<select aria-label="Programme de destination" value={idx} onChange={e=>pick(+e.target.value)}>{plans.map((p,i)=><option key={i} value={i}>{p.title}</option>)}</select></label>}
- <div className="dlcards">{visible.map(v=><article key={v.fileId||v.url}>
+ <div className="dlcards">{visible.map(v=><article key={v.fileId||v.original}>
  <div className="dlrow"><span className={'dlbadge '+v.provider.split(' ')[0]}>{v.fileId?<FileVideo/>:<Video/>}{v.provider}</span><small>{v.type}</small></div>
  <h3>{v.name}</h3>
+ {v.provider==='Facebook'&&<div style={{fontSize:13}}>
+ {v.external&&<p style={{marginBottom:8,color:'#9c4c13'}}>Lecture sur Facebook uniquement</p>}
+ <div className="dlrow"><button style={{background:'#f3f6f5',color:'#30534e',minHeight:32,padding:'5px 8px',fontSize:12}} aria-label={(v.external?'Réactiver le lecteur pour ':'Lecture externe pour ')+v.name} onClick={()=>updateSource(v,{external:!v.external})}>{v.external?'Réessayer le lecteur':'Marquer comme non intégrable'}</button></div>
+ {v.original.includes('/share/')&&<details style={{padding:'6px 0',border:0}}><summary>Lien direct du Reel</summary><form onSubmit={e=>{e.preventDefault();updateSource(v,{url:e.target.elements.canonical.value.trim(),external:false})}}><input type="url" name="canonical" aria-label="Adresse du Reel" defaultValue={v.url===v.original?'':v.url}/><button>Appliquer le lien</button></form></details>}
+ </div>}
+ {v.provider==='YouTube'&&media.some(other=>other!==v&&other.provider==='YouTube'&&embed(other)===embed(v))&&<small style={{marginLeft:0}}>Même vidéo · autre lien enregistré</small>}
  <div className="dlrow">
- {['Facebook','YouTube'].includes(v.provider)&&<button onClick={()=>setPeek(v)} aria-label={'Visionner '+v.name}><Video/></button>}
- {v.provider!=='Autre lien'&&<><button onClick={()=>launch(v,false)}><Play/> Extrait</button><button aria-label={'Ajouter '+v.name+' au programme'} onClick={()=>launch(v,true)}><Plus/> Bloc</button></>}
- {source(v.url)&&<a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={'Ouvrir '+v.name}><ArrowUpRight/></a>}
+ {!v.external&&['Facebook','YouTube'].includes(v.provider)&&<button onClick={()=>setPeek(v)} aria-label={'Visionner '+v.name}><Video/></button>}
+ {!v.external&&v.provider!=='Autre lien'&&<><button onClick={()=>launch(v,false)}><Play/> {v.provider==="Facebook"?"Séance":"Extrait"}</button><button aria-label={'Ajouter '+v.name+' au programme'} onClick={()=>launch(v,true)}><Plus/> Bloc</button></>}
+ {source(v.url)&&<a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={'Ouvrir '+v.name}>{v.external?'Facebook ':''}<ArrowUpRight/></a>}
  </div></article>)}</div>
  {!visible.length&&<p>Aucune vidéo pour ce filtre. Essaie un autre titre ou ajoute un fichier.</p>}
  <details><summary>Mes données et appareils</summary>
