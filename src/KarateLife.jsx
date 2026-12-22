@@ -18,6 +18,7 @@ import {
   hoursLabel, trainingChart, recommendations
 } from "./karatelife/core.js";
 import "./KarateLife.css";
+import Cloud from "./Cloud.jsx";
 import Results from "./Results.jsx";
 import StudioHub from "./StudioHub.jsx";
 import HomeV2 from "./HomeV2.jsx";
@@ -319,7 +320,7 @@ function Family({ ctx }) {
       <div className="kl-athlete-avatar">{p.nom?.slice(0,1)}</div><div className="kl-athlete-copy"><strong>{p.nom}</strong><small>{[p.type,p.club,p.discipline].filter(Boolean).join(" · ")}</small>{p.id===profile.id && <span className="kl-pill">Profil actif</span>}</div>
       <div className="kl-athlete-actions"><button className="kl-icon-button" aria-label={"Modifier "+p.nom} onClick={()=>edit("profile",p)}><Pencil size={18}/></button><Primary kind="outline" onClick={()=>switchProfile(p.id)} icon={ArrowRight}>Ouvrir</Primary></div>
     </div>)}</div>
-    <div className="kl-note"><LockKeyhole size={18}/> Les données de chaque profil sont séparées sur cet appareil. Aucun partage automatique ni synchronisation avec un autre iPhone.</div>
+    <div className="kl-note"><LockKeyhole size={18}/> Les données de chaque profil sont séparées sur cet appareil. Le compte de synchronisation couvre la famille entière.</div>
   </>;
 }
 function Analytics({ ctx }) {
@@ -390,9 +391,9 @@ function SettingsPage({ ctx }) {
   };
   return <>
     <PageHeading eyebrow="VIE PRIVÉE & APPAREILS" title="Réglages & sauvegarde" sub="Contrôle tes données. KARATÉ LIFE fonctionne directement sur ton iPhone."/>
+    <Cloud/>
     <div className="kl-content-grid">
-      <Panel icon={LockKeyhole} title="Où sont mes données ?" className="kl-span-wide"><p>Cette version utilise le stockage local de ton navigateur. Tes séances, bilans et notes ne sont pas publiés sur Netlify et ne sont pas transmis à un serveur par KARATÉ LIFE.</p>
-        <p><strong>Important :</strong> pas de compte cloud ni de synchronisation automatique entre Mac et iPhone. Si tu effaces les données de Safari ou changes d'appareil, importe une sauvegarde pour retrouver ton historique.</p>
+      <Panel icon={LockKeyhole} title="Où sont mes données ?" className="kl-span-wide"><p>Les données sont enregistrées dans ton navigateur. La synchronisation est facultative et nécessite une connexion au compte. La sauvegarde JSON ne contient pas les fichiers vidéo.</p>
         <div className="kl-note"><ShieldCheck size={19}/> La page du site est accessible publiquement, mais les données personnelles enregistrées sur ton appareil ne sont pas incluses dans la page publique. Évite un appareil partagé.</div>
       </Panel>
       <Panel icon={Download} title="Sauvegarde personnelle"><p>Exporter les profils, séances, techniques, résultats et anciens modules dans un fichier JSON.</p>
@@ -520,7 +521,7 @@ export default function KarateLife() {
         {tab==="legacy"&&<><PageHeading eyebrow="ARCHIVE COMPATIBLE" title="Ancien dashboard" sub="Les anciennes fonctionnalités et leur stockage restent inchangés." action={<Primary kind="outline" onClick={()=>navigate("dashboard")} icon={ArrowRight}>Retour à KARATÉ LIFE</Primary>}/>
           <div className="kl-legacy-frame"><Suspense fallback={<div className="kl-empty">Chargement de l'ancien dashboard…</div>}><ClassicDashboard/></Suspense></div></>}
       </main>
-      <footer className="kl-footer">KARATÉ LIFE · Le progrès se construit séance après séance · Données stockées sur cet appareil</footer>
+      <footer className="kl-footer">KARATÉ LIFE · Le progrès se construit séance après séance · Copie locale sur cet appareil</footer>
     </div>
     <nav className="kl-bottom-nav" aria-label="Navigation mobile">
       {[["dashboard",LayoutDashboard,"Accueil"],["studio",Play,"Studio"],["analytics",ChartNoAxesCombined,"Progrès"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
