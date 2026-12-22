@@ -109,11 +109,13 @@ export function oldCompetitions(profileId) {
   return Array.isArray(rows) ? rows : [];
 }
 export function medalCount(profileId, data) {
-  let total = 0;
-  for (const c of oldCompetitions(profileId)) for (const x of (c.categories || [])) {
+  const registered=data.register||[];
+  let total=registered.filter(r=>r[13]!=='Manche (hors bilan)'&&r[12]>=1&&r[12]<=3).length;
+  const covered=new Set(registered.map(r=>r[1]).filter(Boolean));
+  for (const c of oldCompetitions(profileId).filter(c=>!covered.has(c.date))) for (const x of (c.categories || [])) {
     if (["🥇", "🥈", "🥉", "1", "2", "3"].includes(String(x.resultat || x.classement || ""))) total++;
   }
-  for (const c of data.competitions) if (/médaille|or|argent|bronze|podium|1er|2e|3e/i.test(c.result || "")) total++;
+  for (const c of data.competitions) if (!covered.has(c.date)&&/médaille|\bor\b|argent|bronze|podium|\b(?:1er|2e|3e)\b/i.test(c.result || "")) total++;
   return total;
 }
 export function readiness(check) {
