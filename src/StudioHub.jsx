@@ -2,6 +2,12 @@ import React,{useEffect,useRef,useState} from 'react'
 import {Video,Play,Plus,Tv,ArrowLeft,Search,FolderOpen,ArrowUpRight,BookOpen,Smartphone,FileVideo,Dumbbell,Download,ClipboardList,ChevronRight} from 'lucide-react'
 import {readJSON,writeJSON,uid} from './karatelife/core.js'
 const origin='https://mes-appuis-karate.netlify.app'
+function embed(v){
+ const u=new URL(v.url)
+ if(v.provider==='Facebook')return 'https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(v.url)+'&show_text=false&width=720'
+ const id=u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop()
+ return /^[\w-]{11}$/.test(id)?'https://www.youtube.com/embed/'+id+'?playsinline=1':'about:blank'
+}
 function source(url){
  try{
  const u=new URL(url),h=u.hostname.replace(/^(www\.|m\.)/,'')
@@ -25,16 +31,44 @@ async function storeVideo(id,file){
 export default function StudioHub({ctx}){
  const {profile,data,navigate,openReview}=ctx
  const pk='kl_studio_'+profile.id,mk='kl_media_'+profile.id,rk='kl_review_'+profile.id
+ const [peek,setPeek]=useState(null),[qr,setQr]=useState(''),[incoming,receive]=useState([])
  const [view,setView]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('Tout'),[notice,tell]=useState(''),[show,setShow]=useState(false),[idx,pick]=useState(0),[tick,refresh]=useState(0)
  const [title,setTitle]=useState(''),[link,setLink]=useState(''),[file,setFile]=useState(null),[busy,setBusy]=useState(false)
  const frame=useRef(null),popup=useRef(null)
  const plans=arr(pk),pending=arr(rk).filter(r=>!data.sessions.some(s=>s.id==='studio-'+r.id))
- const seen=new Set(),media=[]
+ const seen=new Set(),media=[],channels=[]
  for(const v of [...arr(mk),...arr('karate_videos'),...data.techniques,...data.sessions]){
  const url=String(v.url||v.videoUrl||'').trim(),key=v.fileId||url
  if(!key||seen.has(key))continue
  seen.add(key)
+ if(!v.fileId&&(v.type==='channel'||/youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(url))&&source(url)){channels.push({url,name:v.channel||String(v.titre||v.title||'Chaîne').replace(/ — vidéo \d+$/,'')});continue}
  media.push({name:v.titre||v.title||'Vidéo',type:v.theme||v.category||'Kata',url,fileId:v.fileId||'',provider:v.fileId?'Personnel':source(url)||'Autre lien'})
+ }
+ useEffect(()=>{
+ if(!location.hash.startsWith('#studio/import/'))return
+ try{
+ const bytes=Uint8Array.from(atob(location.hash.slice(15)),x=>x.charCodeAt(0))
+ const list=JSON.parse(new TextDecoder().decode(bytes))
+ if(!Array.isArray(list)||list.length>50)throw Error()
+ receive(list.filter(x=>Array.isArray(x)&&x.length===3&&x.every(v=>typeof v==='string')&&['YouTube','Facebook'].includes(source(x[2]))))
+ }catch{tell('Code de transfert invalide.')}
+ window.history.replaceState(null,'',location.pathname+'#studio')
+ },[])
+ function share(){
+ const list=[...media.filter(x=>['YouTube','Facebook'].includes(x.provider)).map(x=>[x.name,x.type,x.url]),...channels.map(x=>[x.name,'channel',x.url])]
+ if(!list.length)return tell('Aucun lien YouTube ou Facebook à copier.')
+ const bytes=new TextEncoder().encode(JSON.stringify(list))
+ if(bytes.length>1550)return tell('Trop de liens pour un seul QR. Utilise la sauvegarde dans Réglages.')
+ setQr(location.origin+'/#studio/import/'+btoa(String.fromCharCode(...bytes)))
+ }
+ function importLinks(){
+ const rows=[]
+ for(const [name,type,url] of incoming){
+ if(seen.has(url))continue
+ seen.add(url);rows.push({id:uid(),titre:name,theme:type,url,type:type==='channel'?'channel':'single'})
+ }
+ if(!writeJSON(mk,[...rows,...arr(mk)]))return tell('Espace insuffisant pour la copie.')
+ receive([]);tell(rows.length+' liens ajoutés à ce profil. Les données existantes sont conservées.')
  }
  const visible=media.filter(v=>(filter==='Tout'||v.provider===filter)&&(v.name+' '+v.type+' '+v.provider).toLowerCase().includes(query.toLowerCase()))
  const go=(screen,extra='')=>{tell('');setView('/studio/index.html?view='+screen+'&plan='+idx+extra)}
@@ -65,7 +99,7 @@ export default function StudioHub({ctx}){
  const past=arr('kl_appuis_history_'+profile.id)
  for(const h of e.data.history||[])if(!past.some(t=>t.date===h.date&&t.tab===h.tab))past.push(h)
  if(result.length&&!writeJSON(pk,result)||!writeJSON('kl_appuis_history_'+profile.id,past))return tell('Stockage insuffisant. Les originaux restent dans Mes appuis.')
- tell((result.length-count)+' programmes ajoutés · '+past.length+' séances archivées.');refresh(n=>n+1)
+ tell((result.length-count)+' programmes ajoutés · '+past.length+' séance(s) archivée(s).');refresh(n=>n+1)
  }
  window.addEventListener('message',handler);return()=>window.removeEventListener('message',handler)
  },[pk,profile.id])
@@ -83,9 +117,11 @@ export default function StudioHub({ctx}){
  <button onClick={()=>go('phone')}><Smartphone/> Télécommande</button>
  <button onClick={()=>navigate('training')}><ClipboardList/> Journal</button>
  </div>
+ {incoming.length>0&&<div className="dlreview"><strong>Recevoir {incoming.length} liens dans le profil de {profile.nom}</strong><p>{incoming.map(x=>x[0]).join(' · ')}</p><div className="dlrow"><button onClick={importLinks}>Ajouter sans remplacer</button><button onClick={()=>receive([])}>Annuler</button></div></div>}
  {pending.map(r=><div key={r.id} className="dlrow dlreview"><strong>{r.title} · {r.duration} min</strong><button onClick={()=>openReview(r)}>Valider dans mon journal <ChevronRight/></button></div>)}
- <div className="dlrow dlhead"><h2>Vidéothèque <span>{visible.length}</span></h2><button className="dlgold" onClick={()=>{setShow(!show);tell('')}}><Plus/> Ajouter une vidéo</button></div>
+ <div className="dlrow dlhead"><h2>Vidéothèque <span>{visible.length}</span></h2><div className="dlrow"><button onClick={()=>qr?setQr(''):share()}><Smartphone/> {qr?'Masquer le QR':'Copier vers iPhone'}</button><button className="dlgold" onClick={()=>{setShow(!show);tell('')}}><Plus/> Ajouter une vidéo</button></div></div>
  {notice&&<p role="status" className="dlnotice">{notice}</p>}
+ {qr&&<div className="dlreview"><strong>Scanne ce code avec ton iPhone</strong><p>Choisis le bon profil puis touche « Ajouter sans remplacer ». Ce code contient les liens YouTube et Facebook, y compris les chaînes. Garde-le privé.</p><iframe sandbox="allow-scripts" title="Code QR de ma bibliothèque" src={'/library-qr.html#'+encodeURIComponent(qr)} style={{width:'100%',height:380,border:0}}/></div>}
  {show&&<form onSubmit={add} className="dlform">
  <input placeholder="Titre de la vidéo" aria-label="Titre de la vidéo" value={title} onChange={e=>setTitle(e.target.value)}/>
  <input aria-label="Adresse vidéo" type="url" disabled={!!file} placeholder="Lien YouTube, Facebook public ou MP4" value={link} onChange={e=>setLink(e.target.value)}/>
@@ -100,6 +136,7 @@ export default function StudioHub({ctx}){
  <div className="dlrow"><span className={'dlbadge '+v.provider.split(' ')[0]}>{v.fileId?<FileVideo/>:<Video/>}{v.provider}</span><small>{v.type}</small></div>
  <h3>{v.name}</h3>
  <div className="dlrow">
+ {['Facebook','YouTube'].includes(v.provider)&&<button onClick={()=>setPeek(v)} aria-label={'Visionner '+v.name}><Video/></button>}
  {v.provider!=='Autre lien'&&<><button onClick={()=>launch(v,false)}><Play/> Extrait</button><button aria-label={'Ajouter '+v.name+' au programme'} onClick={()=>launch(v,true)}><Plus/> Bloc</button></>}
  {source(v.url)&&<a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={'Ouvrir '+v.name}><ArrowUpRight/></a>}
  </div></article>)}</div>
@@ -109,6 +146,8 @@ export default function StudioHub({ctx}){
  <div className="dlrow"><button onClick={()=>{popup.current=window.open(origin+'/#share-studio','_blank');if(!popup.current)tell('Autorise la fenêtre de Mes appuis pour effectuer la copie.')}}><Download/> Copier mes programmes Mes appuis</button><button onClick={()=>navigate('settings')}>Sauvegarde et transfert</button></div>
  <p>Copie les programmes et l’historique du navigateur actuel. Pour changer d’appareil, exporte la sauvegarde, puis importe-la sur l’autre appareil. Les fichiers personnels doivent être ajoutés à nouveau.</p>
  {past.map((h,i)=><p key={i}>{String(h.date).slice(0,10)} · {h.tab} · {h.count} séries</p>)}</details>
+ {channels.length>0&&<><h2 style={{fontSize:22,fontWeight:750,marginTop:20}}>Mes chaînes</h2><div className="dlcards">{channels.map(c=><article key={c.url}><strong>{c.name}</strong><a href={c.url} target="_blank" rel="noopener noreferrer">Choisir une vidéo <ArrowUpRight/></a></article>)}</div></>}
+ {peek&&<div className="dlframe"><div className="dlrow"><button onClick={()=>setPeek(null)}><ArrowLeft/> Studio</button><strong>{peek.name}</strong><a href={peek.url} target="_blank" rel="noopener noreferrer" style={{color:'#f1bf63'}}>Ouvrir sur {peek.provider} ↗</a></div><iframe title="Lecture vidéo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen src={embed(peek)}/><div className="dlrow"><button onClick={()=>{launch(peek,false);setPeek(null)}}>Créer une séance vidéo</button><span>Si le lecteur est bloqué, ouvre la vidéo sur {peek.provider}.</span></div></div>}
  {view&&<div className="dlframe"><div className="dlrow"><button onClick={close}><ArrowLeft/> Studio</button><strong>{profile.nom}</strong><span> KARATÉ LIFE</span></div><iframe title="Studio Mes appuis" ref={frame} src={view} allow="autoplay; fullscreen; screen-wake-lock; clipboard-write" allowFullScreen/></div>}
  </section>
 }
