@@ -18,12 +18,14 @@ import {
   hoursLabel, trainingChart, recommendations
 } from "./karatelife/core.js";
 import "./KarateLife.css";
+import StudioHub from "./StudioHub.jsx";
 import HomeV2 from "./HomeV2.jsx";
 import "./KarateLifeV2.css";
 
 const ClassicDashboard = React.lazy(() => import("./App.jsx"));
 const MAIN_MENU = [
   { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+  { id: "studio", label: "Studio & vidéos", icon: Play },
   { id: "training", label: "Entraînements", icon: CalendarDays },
   { id: "technique", label: "Technique & vidéos", icon: BookOpen },
   { id: "competition", label: "Compétitions", icon: Trophy },
@@ -212,8 +214,8 @@ function Techniques({ ctx }) {
   const filtered = data.techniques.filter(t => (filter === "Toutes" || t.category === filter) && ((t.title||"") + " " + (t.notes||"")).toLowerCase().includes(query.toLowerCase()));
   return <>
     <PageHeading eyebrow="MAÎTRISE TECHNIQUE" title="Technique & vidéos" sub="Mes katas, armes et corrections : un dossier évolutif, pas une simple liste." action={formAction(open,"technique","Nouvelle fiche")}/>
-    <div className="kl-summary-row"><Kpi icon={BookOpen} label="Fiches personnalisées" value={String(data.techniques.length)} foot="Progression évaluée"/><Kpi icon={CheckCircle2} label="Ancienne base : acquis" value={String(mastered)} foot="Techniques marquées apprises"/><Kpi icon={Video} label="Vidéos enregistrées" value={String(videos.length)} foot="Ancienne vidéothèque"/></div>
-    <div className="kl-content-grid"><Panel title="Mes techniques prioritaires" icon={Swords} className="kl-span-wide" action={<button type="button" className="kl-text-link" onClick={()=>navigate("legacy")}>Base technique existante <ChevronRight size={15}/></button>}>
+    <div className="kl-summary-row"><Kpi icon={BookOpen} label="Fiches personnalisées" value={String(data.techniques.length)} foot="Progression évaluée"/><Kpi icon={CheckCircle2} label="Ancienne base : acquis" value={String(mastered)} foot="Techniques marquées apprises"/><Kpi icon={Video} label="Vidéos enregistrées" value={String(videos.length)} foot="Bibliothèque commune"/></div>
+    <div style={{marginBottom:18}}><Primary onClick={()=>navigate("studio")} icon={Play}>Ouvrir le Studio et mes vidéos</Primary></div><div className="kl-content-grid"><Panel title="Mes techniques prioritaires" icon={Swords} className="kl-span-wide" action={<button type="button" className="kl-text-link" onClick={()=>navigate("legacy")}>Base technique existante <ChevronRight size={15}/></button>}>
       <div className="kl-filter-line"><input className="kl-search" aria-label="Rechercher une technique" placeholder="Rechercher un kata, un mouvement..." value={query} onChange={e=>setQuery(e.target.value)}/>
         <select aria-label="Filtrer la discipline" value={filter} onChange={e=>setFilter(e.target.value)}><option>Toutes</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></div>
       {filtered.length ? <div className="kl-tech-list">{filtered.map(t => <div className="kl-tech-item" key={t.id}>
@@ -408,7 +410,7 @@ export default function KarateLife() {
   const [activeId,setActiveId]=useState(()=>readJSON("karate_life_active_profile",null)||loadProfiles().find(x=>x.actif)?.id||loadProfiles()[0].id);
   const activeProfile=profiles.find(p=>p.id===activeId)||profiles[0];
   const [data,setData]=useState(()=>loadData(loadProfiles().find(x=>x.id===(readJSON("karate_life_active_profile",null)||loadProfiles().find(q=>q.actif)?.id))||loadProfiles()[0]));
-  const [tab,setTab]=useState("dashboard");
+  const [tab,setTab]=useState(location.hash==="#studio"?"studio":"dashboard");
   const [drawer,setDrawer]=useState(false);
   const [modal,setModal]=useState(null);
   const [legacyTick,setLegacyTick]=useState(0);
@@ -431,7 +433,7 @@ export default function KarateLife() {
   const future=competitions.filter(c=>c.date&&c.date>=now).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const medalTotal=medalCount(activeProfile.id,data);
   const suggestions=recommendations(sessions,checkins,stats.target);
-  function navigate(id){setTab(id);setDrawer(false);window.scrollTo(0,0);if(tab==="legacy"){setProfiles(loadProfiles());setLegacyTick(t=>t+1);}}
+  function navigate(id){if(id==="studio"||location.hash==="#studio")window.history.replaceState(null,"",location.pathname+(id==="studio"?"#studio":""));setTab(id);setDrawer(false);window.scrollTo(0,0);if(tab==="legacy"){setProfiles(loadProfiles());setLegacyTick(t=>t+1);}}
   function switchProfile(id){
     if(id===activeProfile.id){setTab("dashboard");setDrawer(false);return;}
     writeJSON("karate_life_v1_"+activeProfile.id,data);
@@ -442,6 +444,7 @@ export default function KarateLife() {
   function open(type){setModal({type,item:null});setDrawer(false);}
   function edit(type,item){setModal({type,item});setDrawer(false);}
   function onSave(type,form){
+    if(type==="session"&&String(form.id||"").startsWith("studio-")){const key="kl_review_"+activeProfile.id;writeJSON(key,readJSON(key,[]).filter(r=>"studio-"+r.id!==form.id))}
     if(type==="profile"){
       const id=form.id||uid();const next={...form,id};
       setProfiles(prev=>form.id?prev.map(p=>p.id===id?{...p,...next}:p):[...prev,next]);
@@ -479,7 +482,7 @@ export default function KarateLife() {
     }
     setFeedback("Élément supprimé.");
   }
-  const ctx={profile:activeProfile,profiles,activeId,data,setData,sessions,checkins,competitions,
+  const ctx={openReview:r=>setModal({type:"session",item:{...r,id:"studio-"+r.id,rpe:"",quality:""}}),profile:activeProfile,profiles,activeId,data,setData,sessions,checkins,competitions,
     stats,nextComp:future,medals:medalTotal,suggestions,navigate,switchProfile,open,edit,remove};
   const currentMenu=ALL_MENU.find(x=>x.id===tab);
   const navItem=(item)=><button key={item.id} type="button" onClick={()=>navigate(item.id)} className={cls("kl-nav-item",tab===item.id&&"is-active")}>
@@ -503,6 +506,7 @@ export default function KarateLife() {
       </header>
       <main className="kl-content" id="contenu">
         {tab==="dashboard"&&<HomeV2 ctx={ctx}/>}
+        {tab==="studio"&&<StudioHub key={activeProfile.id} ctx={ctx}/>}
         {tab==="training"&&<Training ctx={ctx}/>}
         {tab==="technique"&&<Techniques ctx={ctx}/>}
         {tab==="competition"&&<Competitions ctx={ctx}/>}
@@ -518,7 +522,7 @@ export default function KarateLife() {
       <footer className="kl-footer">KARATÉ LIFE · Le progrès se construit séance après séance · Données stockées sur cet appareil</footer>
     </div>
     <nav className="kl-bottom-nav" aria-label="Navigation mobile">
-      {[["dashboard",LayoutDashboard,"Accueil"],["training",CalendarDays,"Séances"],["analytics",ChartNoAxesCombined,"Progrès"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
+      {[["dashboard",LayoutDashboard,"Accueil"],["studio",Play,"Studio"],["analytics",ChartNoAxesCombined,"Progrès"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
         <button key={id} type="button" className={cls(tab===id&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
     </nav>
     {modal&&<Editor key={modal.type+"-"+(modal.item?.id||"new")} modal={modal} onClose={()=>setModal(null)} onSave={onSave}/>}
