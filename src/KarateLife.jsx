@@ -18,6 +18,7 @@ import {
   hoursLabel, trainingChart, recommendations
 } from "./karatelife/core.js";
 import "./KarateLife.css";
+import Results from "./Results.jsx";
 import StudioHub from "./StudioHub.jsx";
 import HomeV2 from "./HomeV2.jsx";
 import "./KarateLifeV2.css";
@@ -242,7 +243,7 @@ function Competitions({ ctx }) {
   const sorted = [...competitions].sort((a,b) => (a.date||"9999").localeCompare(b.date||"9999"));
   return <>
     <PageHeading eyebrow="ROAD TO THE WORLD STAGE" title="Compétitions" sub="Planifier, préparer, performer, analyser. Chaque événement devient un apprentissage." action={formAction(open,"competition","Ajouter une compétition")}/>
-    <div className="kl-competition-feature"><div><div className="kl-eyebrow">PROCHAIN GRAND OBJECTIF</div><h2>WKC ORLANDO 2027</h2><p>23–29 octobre 2027 · DoubleTree at the Entrance to Universal Orlando</p>
+    <Results profile={profile} data={data} setData={ctx.setData}/><div className="kl-competition-feature"><div><div className="kl-eyebrow">PROCHAIN GRAND OBJECTIF</div><h2>WKC ORLANDO 2027</h2><p>23–29 octobre 2027 · DoubleTree at the Entrance to Universal Orlando</p>
       <div className="kl-chip-row"><span>Armes traditionnelles</span><span>Compétition internationale</span></div></div>
       <div className="kl-feature-days"><strong>{Math.max(0,dayDiff(now,WORLD_START))}</strong><span>JOURS AVANT LES MONDIAUX</span></div></div>
     <div className="kl-phases">{[
