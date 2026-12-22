@@ -210,11 +210,11 @@ function Techniques({ ctx }) {
   const [query, setQuery] = useState("");
   const base = readJSON("karate_tech_base_" + profile.id, {});
   const mastered = Object.values(base).filter(x => x?.statut === "appris").length;
-  const videos = readJSON("karate_videos", []);
+  const videos = [...new Set([...readJSON("karate_videos", []),...readJSON("kl_media_"+profile.id,[]),...data.techniques,...data.sessions].filter(v=>v.type!=="channel"&&!/youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(v.url||"")).map(v=>v.fileId||v.url||v.videoUrl).filter(Boolean))];
   const filtered = data.techniques.filter(t => (filter === "Toutes" || t.category === filter) && ((t.title||"") + " " + (t.notes||"")).toLowerCase().includes(query.toLowerCase()));
   return <>
     <PageHeading eyebrow="MAÎTRISE TECHNIQUE" title="Technique & vidéos" sub="Mes katas, armes et corrections : un dossier évolutif, pas une simple liste." action={formAction(open,"technique","Nouvelle fiche")}/>
-    <div className="kl-summary-row"><Kpi icon={BookOpen} label="Fiches personnalisées" value={String(data.techniques.length)} foot="Progression évaluée"/><Kpi icon={CheckCircle2} label="Ancienne base : acquis" value={String(mastered)} foot="Techniques marquées apprises"/><Kpi icon={Video} label="Vidéos enregistrées" value={String(videos.length)} foot="Bibliothèque commune"/></div>
+    <div className="kl-summary-row"><Kpi icon={BookOpen} label="Fiches personnalisées" value={String(data.techniques.length)} foot="Progression évaluée"/><Kpi icon={CheckCircle2} label="Ancienne base : acquis" value={String(mastered)} foot="Techniques marquées apprises"/><Kpi icon={Video} label="Vidéos enregistrées" value={String(videos.length)} foot="Studio et bibliothèque commune"/></div>
     <div style={{marginBottom:18}}><Primary onClick={()=>navigate("studio")} icon={Play}>Ouvrir le Studio et mes vidéos</Primary></div><div className="kl-content-grid"><Panel title="Mes techniques prioritaires" icon={Swords} className="kl-span-wide" action={<button type="button" className="kl-text-link" onClick={()=>navigate("legacy")}>Base technique existante <ChevronRight size={15}/></button>}>
       <div className="kl-filter-line"><input className="kl-search" aria-label="Rechercher une technique" placeholder="Rechercher un kata, un mouvement..." value={query} onChange={e=>setQuery(e.target.value)}/>
         <select aria-label="Filtrer la discipline" value={filter} onChange={e=>setFilter(e.target.value)}><option>Toutes</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></div>
@@ -410,7 +410,7 @@ export default function KarateLife() {
   const [activeId,setActiveId]=useState(()=>readJSON("karate_life_active_profile",null)||loadProfiles().find(x=>x.actif)?.id||loadProfiles()[0].id);
   const activeProfile=profiles.find(p=>p.id===activeId)||profiles[0];
   const [data,setData]=useState(()=>loadData(loadProfiles().find(x=>x.id===(readJSON("karate_life_active_profile",null)||loadProfiles().find(q=>q.actif)?.id))||loadProfiles()[0]));
-  const [tab,setTab]=useState(location.hash==="#studio"?"studio":"dashboard");
+  const [tab,setTab]=useState(location.hash.startsWith("#studio")?"studio":"dashboard");
   const [drawer,setDrawer]=useState(false);
   const [modal,setModal]=useState(null);
   const [legacyTick,setLegacyTick]=useState(0);
