@@ -164,3 +164,4 @@ export default function Cloud(){
  <small>Au premier lancement, ouvre le Mac en premier. La synchronisation reprend à l’ouverture et toutes les 30 secondes au premier plan, hors séance ou saisie. Vidéos de la bibliothèque jusqu’à 50 Mo chacune et 900 Mo au total par compte. Garde les originaux.</small>
  </section>
 }
+export { db, url as supabaseUrl, key as publishableKey }
