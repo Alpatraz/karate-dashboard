@@ -79,8 +79,8 @@ export default function AppleHealthLink({ profile, setData }) {
     {expanded&&<div className="kl-week-setup">
       <ol>
         <li>Dans Raccourcis, crée une automatisation quotidienne après ton réveil. Choisis « Exécuter immédiatement » si disponible.</li>
-        <li>Avec « Rechercher des échantillons Santé », récupère l’analyse du sommeil des dernières 18 heures. Garde les phases endormi, léger, profond et paradoxal de ta montre. Exclue « Au lit ».</li>
-        <li>Pour chaque échantillon, crée un dictionnaire avec start et end au format ISO 8601 avec fuseau, et stage parmi core, deep, rem, asleep ou awake. Regroupe les dictionnaires dans une liste.</li>
+        <li>Avec « Rechercher des échantillons Santé », récupère l’analyse du sommeil des dernières 18 heures. Sélectionne les données de ta montre et exclue « Au lit ».</li>
+        <li>Pour chaque échantillon, crée un dictionnaire avec start et end au format ISO 8601 avec fuseau, et stage égal à la valeur de Santé (par exemple « Profond », « Fondamental », « Paradoxal » ou « Actif »). Karaté Life traduit automatiquement ces valeurs. Regroupe les dictionnaires dans une liste.</li>
         <li>Ajoute « Obtenir le contenu de l’URL », méthode POST, corps JSON avec p_token (ton jeton), p_date (date du réveil AAAA-MM-JJ) et p_samples (la liste).</li>
         <li>Ajoute les en-têtes apikey avec la clé publique ci-dessous et Content-Type avec application/json. Lance une fois le raccourci pour autoriser l’accès à Santé et au réseau.</li>
       </ol>
