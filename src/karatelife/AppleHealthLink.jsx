@@ -1,0 +1,95 @@
+import React, { useEffect, useState } from "react";
+import { Link2, Copy, RefreshCw, ShieldCheck } from "lucide-react";
+import { db, supabaseUrl, publishableKey } from "../Cloud.jsx";
+
+export default function AppleHealthLink({ profile, setData }) {
+  const [status,setStatus]=useState("Vérification de la connexion…");
+  const [connected,setConnected]=useState(false);
+  const [token,setToken]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [expanded,setExpanded]=useState(false);
+  async function fetchNights(isCurrent=()=>true) {
+    if(!db || !localStorage.getItem("kloud-on")) {setConnected(false);setStatus("Connecte ton compte dans Réglages & sauvegarde.");return;}
+    const {data:{session}}=await db.auth.getSession();
+    if(!session || session.user.id!==localStorage.getItem("kloud-on")) {setConnected(false);setStatus("Connexion Supabase requise.");return;}
+    const {data,error}=await db.from("kl_apple_sleep").select("sleep_date,minutes,phases,updated_at")
+      .eq("owner",session.user.id).eq("profile",profile.id).order("sleep_date",{ascending:false}).limit(1000);
+    if(error){setConnected(false);setStatus("Liaison indisponible : "+error.message);return;}
+    if(!isCurrent()) return;
+    setConnected(true);
+    if(!data.length){setStatus("Aucune nuit reçue pour ce profil.");return;}
+    setData(prev=>{
+      const plans={...(prev.morningPlans||{})};let changed=false;
+      for(const row of data){
+        const old=plans[row.sleep_date]||{wake:"",bed:"",breakfast:"",blocks:[],sleepMinutes:"",sleepScore:"",energy:"",notes:""};
+        if(old.appleSleep?.updatedAt===row.updated_at) continue;
+        const useDuration=old.sleepMinutes==null||old.sleepMinutes===""||old.sleepSource==="Apple Santé automatique";
+        plans[row.sleep_date]={...old,appleSleep:{minutes:row.minutes,phases:row.phases,updatedAt:row.updated_at},
+          ...(useDuration?{sleepMinutes:row.minutes,sleepSource:"Apple Santé automatique"}:{})};
+        changed=true;
+      }
+      return changed?{...prev,morningPlans:plans}:prev;
+    });
+    setStatus("Dernière nuit reçue · "+data[0].sleep_date);
+  }
+  useEffect(()=>{
+    let active=true;
+    async function refresh(){if(active&&!document.hidden)try{await fetchNights(()=>active);}catch(e){if(active)setStatus("Lecture impossible : "+e.message);}}
+    refresh(); const timer=setInterval(refresh,300000);
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
+  },[profile.id]);
+  async function pair(){
+    if(!db)return;
+    if(token && !window.confirm("Créer un nouveau jeton invalidera le précédent. Continuer ?"))return;
+    if(!token && !window.confirm("Créer ou remplacer le jeton de liaison Apple Santé pour ce profil ? Tout ancien raccourci associé cessera de fonctionner."))return;
+    setBusy(true);
+    try{
+      const {data:{session}}=await db.auth.getSession();
+      if(!session||session.user.id!==localStorage.getItem("kloud-on"))throw Error("Connecte d’abord ton compte Supabase.");
+      const {data,error}=await db.rpc("kl_pair_apple",{p_profile:profile.id});
+      if(error)throw error;
+      setToken(data);setStatus("Jeton créé. Configure le raccourci sur ton iPhone.");
+    }catch(e){setStatus("Association impossible : "+e.message);}
+    finally{setBusy(false);}
+  }
+  async function revoke(){
+    if(!window.confirm("Révoquer la liaison de ce profil ? Le raccourci ne pourra plus envoyer de données."))return;
+    const {error}=await db.rpc("kl_unpair_apple",{p_profile:profile.id});
+    if(error)setStatus(error.message);else{setToken("");setStatus("Liaison révoquée.");}
+  }
+  async function copy(value){
+    try{await navigator.clipboard.writeText(value);setStatus("Copié dans le presse-papiers.");}
+    catch{setStatus("Copie manuellement la valeur affichée.");}
+  }
+  const endpoint=supabaseUrl.replace(/[/]$/,"")+"/rest/v1/rpc/kl_receive_sleep";
+  return <section className="kl-week-import">
+    <h2><Link2 size={20}/> Liaison Apple Santé</h2>
+    <p role="status">{status}</p>
+    <div className="kl-week-tabs">
+      <button type="button" disabled={!connected||busy} onClick={pair}><ShieldCheck size={16}/> Créer le jeton</button>
+      <button type="button" onClick={()=>setExpanded(!expanded)}>Configuration Raccourcis</button>
+      <button type="button" disabled={!connected} onClick={()=>fetchNights().catch(e=>setStatus(e.message))}><RefreshCw size={16}/> Actualiser</button>
+    </div>
+    {token&&<div className="kl-week-confirm">
+      <p>Jeton privé, visible une seule fois. Il permet uniquement d’envoyer des nuits à ce profil.</p>
+      <input readOnly value={token} aria-label="Jeton privé"/>
+      <button type="button" onClick={()=>copy(token)}><Copy size={16}/> Copier le jeton</button>
+    </div>}
+    {expanded&&<div className="kl-week-setup">
+      <ol>
+        <li>Dans Raccourcis, crée une automatisation quotidienne après ton réveil. Choisis « Exécuter immédiatement » si disponible.</li>
+        <li>Avec « Rechercher des échantillons Santé », récupère l’analyse du sommeil des dernières 18 heures. Garde les phases endormi, léger, profond et paradoxal de ta montre. Exclue « Au lit ».</li>
+        <li>Pour chaque échantillon, crée un dictionnaire avec start et end au format ISO 8601 avec fuseau, et stage parmi core, deep, rem, asleep ou awake. Regroupe les dictionnaires dans une liste.</li>
+        <li>Ajoute « Obtenir le contenu de l’URL », méthode POST, corps JSON avec p_token (ton jeton), p_date (date du réveil AAAA-MM-JJ) et p_samples (la liste).</li>
+        <li>Ajoute les en-têtes apikey avec la clé publique ci-dessous et Content-Type avec application/json. Lance une fois le raccourci pour autoriser l’accès à Santé et au réseau.</li>
+      </ol>
+      <p>Adresse du service</p><input readOnly value={endpoint} aria-label="Adresse du service"/>
+      <button type="button" onClick={()=>copy(endpoint)}>Copier l’adresse</button>
+      <p>Clé publique Supabase</p><input readOnly value={publishableKey||""} aria-label="Clé publique"/>
+      <button type="button" onClick={()=>copy(publishableKey)}>Copier la clé publique</button>
+      <p>Le score Apple sur 100 reste à saisir manuellement. La montre doit avoir synchronisé sa nuit avec Santé avant l’envoi.</p>
+      <button type="button" disabled={!connected} onClick={revoke}>Révoquer la liaison</button>
+    </div>}
+  </section>;
+}
