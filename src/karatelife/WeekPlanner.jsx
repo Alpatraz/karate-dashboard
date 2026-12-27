@@ -127,8 +127,8 @@ export default function WeekPlanner({ profile, data, setData }) {
     if(!file) return;
     setBusy(true); setMessage("");
     try {
-      const rows=await readAppleSleep(file);
-      if(!rows.length) throw new Error("Aucune nuit de sommeil reconnue dans ce fichier.");
+      const rows=(await readAppleSleep(file)).filter(row=>dates.includes(row.date));
+      if(!rows.length) throw new Error("Aucune nuit de sommeil reconnue pour les 7 jours affichés.");
       setPending(rows);
     } catch(err) { setMessage("Import impossible. "+err.message); }
     finally {setBusy(false);}
@@ -179,8 +179,7 @@ export default function WeekPlanner({ profile, data, setData }) {
         <div className="kl-week-fields">
           <label>Réveil<input type="time" required value={draft.wake} onChange={e=>change("wake",e.target.value)}/></label>
           <label>Coucher la veille<input type="time" required value={draft.bed} onChange={e=>change("bed",e.target.value)}/></label>
-          <label>Sommeil réel (heures)<input type="number" min="0" max="24" step="0.01" value={draft.sleepMinutes===""?"":Math.round(Number(draft.sleepMinutes)/60*100)/100}
-            onChange={e=>{change("sleepMinutes",e.target.value===""?"":Math.round(Number(e.target.value)*60));}} onBlur={()=>{if(draft.sleepMinutes!=="")change("sleepSource","Saisie manuelle");}}/></label>
+          <label>Sommeil réel (heures et minutes)<input type="time" value={draft.sleepMinutes===""?"":String(Math.floor(Number(draft.sleepMinutes)/60)).padStart(2,"0")+":"+String(Number(draft.sleepMinutes)%60).padStart(2,"0")} onChange={e=>{const value=e.target.value;setDraft(p=>({...p,sleepMinutes:value?minutes(value):"",sleepSource:"Saisie manuelle"}));}}/></label>
           <label>Énergie / 10<input type="number" min="1" max="10" value={draft.energy} onChange={e=>change("energy",e.target.value)}/></label>
         </div>
         <p className="kl-week-hint">Temps au lit prévu · {durationLabel(plannedSleep(draft.bed,draft.wake))}. Le sommeil réel peut être plus court.</p>
