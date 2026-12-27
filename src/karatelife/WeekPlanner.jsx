@@ -1,0 +1,202 @@
+import React, { useState } from "react";
+import { Activity, Bike, CalendarDays, ChevronLeft, ChevronRight, Coffee, Dumbbell, Moon, Pencil, Plus, Trash2, Upload, BedDouble, Check, Sunrise, StretchHorizontal } from "lucide-react";
+import { isoDate, parseLocal, uid } from "./core.js";
+import "./week-planner.css";
+
+const TYPES = [
+  ["Vélo stationnaire", Bike], ["Musculation", Dumbbell], ["Mobilité / étirements", StretchHorizontal],
+  ["Kata", Activity], ["Karaté au dojo", Activity], ["Récupération", Moon], ["Autre", CalendarDays]
+];
+function shift(date, days) {
+  const d = parseLocal(date);
+  d.setDate(d.getDate() + days);
+  return isoDate(d);
+}
+function minutes(time) {
+  if (!/^\d{2}:\d{2}$/.test(time || "")) return null;
+  const [h,m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+function durationLabel(n) {
+  if (n == null || n === "") return "—";
+  return Math.floor(Number(n)/60) + " h " + String(Number(n)%60).padStart(2,"0");
+}
+function plannedSleep(bed, wake) {
+  const b = minutes(bed), w = minutes(wake);
+  return b == null || w == null ? null : (w - b + 1440) % 1440;
+}
+function emptyDay() {
+  return { wake: "05:15", bed: "21:00", breakfast: "Œufs, pain complet, fruit et eau", blocks: [],
+    sleepMinutes: "", sleepSource: "", energy: "", notes: "" };
+}
+function starter(date) {
+  const day = parseLocal(date).getDay();
+  const plan = {
+    1: [["Musculation",25]], 2: [["Vélo stationnaire",25]], 3: [["Mobilité / étirements",15]],
+    4: [["Musculation",20]], 5: [["Kata",20]], 6: [["Vélo stationnaire",15]], 0: [["Récupération",0]]
+  };
+  return { ...emptyDay(), blocks: plan[day].map(([type,duration]) => ({ id: uid(), type, duration, done:false, notes:"" })) };
+}
+function IconFor({ type, size=20 }) {
+  const Icon = TYPES.find(([name]) => name === type)?.[1] || Activity;
+  return <Icon size={size}/>;
+}
+function parseAppleDate(s) {
+  return new Date((s || "").replace(" ","T").replace(/ ([+-])(\d\d)(\d\d)$/, "$1$2:$3")).getTime();
+}
+function attr(tag, name) {
+  return tag.match(new RegExp("(?:^|\\s)" + name + '="([^"]*)"'))?.[1] || "";
+}
+function mergeMinutes(intervals) {
+  const sorted = intervals.slice().sort((a,b)=>a[0]-b[0]);
+  let sum=0, start=null, end=null;
+  for (const [a,b] of sorted) {
+    if (start === null) { start=a; end=b; }
+    else if (a<=end) end=Math.max(end,b);
+    else { sum+=end-start; start=a; end=b; }
+  }
+  return Math.round((sum+(start===null?0:end-start))/60000);
+}
+// Read the export locally in chunks. Only sleep records are retained.
+export async function readAppleSleep(file) {
+  const reader=file.stream().getReader(), decoder=new TextDecoder();
+  const nights=new Map();
+  let buffer="";
+  function consume(tag) {
+    if (attr(tag,"type") !== "HKCategoryTypeIdentifierSleepAnalysis") return;
+    const value=attr(tag,"value");
+    if (!["HKCategoryValueSleepAnalysisAsleep","HKCategoryValueSleepAnalysisAsleepUnspecified",
+      "HKCategoryValueSleepAnalysisAsleepCore","HKCategoryValueSleepAnalysisAsleepDeep",
+      "HKCategoryValueSleepAnalysisAsleepREM","1","3","4","5"].includes(value)) return;
+    const start=attr(tag,"startDate"), a=parseAppleDate(start), b=parseAppleDate(attr(tag,"endDate"));
+    if (!Number.isFinite(a)||!Number.isFinite(b)||b<=a) return;
+    const hour=Number(start.slice(11,13));
+    if (hour>=12 && hour<18) return;
+    let date=start.slice(0,10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (hour>=18) date=shift(date,1);
+    const watch=/watch/i.test(attr(tag,"sourceName"));
+    const entry=nights.get(date)||{ watch:[], other:[] };
+    entry[watch?"watch":"other"].push([a,b]); nights.set(date,entry);
+  }
+  try {
+    while (true) {
+      const {value,done}=await reader.read();
+      buffer+=decoder.decode(value || new Uint8Array(),{stream:!done});
+      const re=/<Record\b[^>]*>/g;
+      let match, last=0;
+      while ((match=re.exec(buffer))) { consume(match[0]); last=re.lastIndex; }
+      const next=buffer.indexOf("<Record",last);
+      buffer=next>=0 ? buffer.slice(next) : buffer.slice(-16);
+      if (buffer.length>65536) buffer="";
+      if(done) break;
+    }
+  } finally { reader.releaseLock(); }
+  return [...nights].map(([date,e])=>({date, sleepMinutes:mergeMinutes(e.watch.length?e.watch:e.other)}))
+    .filter(x=>x.sleepMinutes>0 && x.sleepMinutes<=1440);
+}
+
+export default function WeekPlanner({ profile, data, setData }) {
+  const today=isoDate();
+  const [first,setFirst]=useState(today);
+  const [selected,setSelected]=useState(null);
+  const [draft,setDraft]=useState(null);
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [pending,setPending]=useState(null);
+  const plans=data.morningPlans || {};
+  const dates=Array.from({length:7},(_,i)=>shift(first,i));
+  function edit(date) { setSelected(date); setDraft(structuredClone(plans[date] || emptyDay())); setMessage(""); }
+  function change(key,value) { setDraft(p=>({...p,[key]:value})); }
+  function blockChange(id,patch) { setDraft(p=>({...p,blocks:p.blocks.map(b=>b.id===id?{...b,...patch}:b)})); }
+  function save(e) {
+    e.preventDefault();
+    setData(p=>({...p,morningPlans:{...(p.morningPlans||{}),[selected]:draft}}));
+    setSelected(null); setDraft(null); setMessage("Journée enregistrée.");
+  }
+  function fill() {
+    setData(p=>{
+      const next={...(p.morningPlans||{})};
+      dates.forEach(d=>{ if (!next[d]) next[d]=starter(d); });
+      return {...p,morningPlans:next};
+    });
+    setMessage("Modèle ajouté aux journées vides. Ajuste-le selon tes cours au dojo.");
+  }
+  async function importFile(e) {
+    const file=e.target.files?.[0]; e.target.value="";
+    if(!file) return;
+    setBusy(true); setMessage("");
+    try {
+      const rows=await readAppleSleep(file);
+      if(!rows.length) throw new Error("Aucune nuit de sommeil reconnue dans ce fichier.");
+      setPending(rows);
+    } catch(err) { setMessage("Import impossible. "+err.message); }
+    finally {setBusy(false);}
+  }
+  function confirmImport() {
+    setData(p=>{
+      const next={...(p.morningPlans||{})};
+      pending.forEach(({date,sleepMinutes})=>{next[date]={...(next[date]||emptyDay()),sleepMinutes,sleepSource:"Apple Santé"};});
+      return {...p,morningPlans:next};
+    });
+    setMessage(pending.length+" nuit(s) importée(s).");setPending(null);
+  }
+  return <div className="kl-week">
+    <div className="kl-week-heading"><div><small>PLANIFICATION PERSONNELLE · {profile?.nom}</small>
+      <h1>Mes 7 prochains jours</h1><p>Prépare tes matins et compare ton sommeil prévu au sommeil enregistré.</p></div>
+      <button type="button" onClick={fill}><Plus size={17}/> Ajouter un modèle</button></div>
+    <div className="kl-week-nav">
+      <button aria-label="7 jours précédents" onClick={()=>setFirst(shift(first,-7))}><ChevronLeft size={19}/></button>
+      <strong>{parseLocal(first).toLocaleDateString("fr-CA",{day:"numeric",month:"short"})} – {parseLocal(dates[6]).toLocaleDateString("fr-CA",{day:"numeric",month:"short"})}</strong>
+      <button aria-label="7 jours suivants" onClick={()=>setFirst(shift(first,7))}><ChevronRight size={19}/></button>
+      <button onClick={()=>setFirst(today)}>Aujourd’hui</button>
+    </div>
+    <div className="kl-week-grid">{dates.map(date=>{
+      const d=plans[date], sleep=d?plannedSleep(d.bed,d.wake):null;
+      return <button type="button" key={date} className={"kl-week-day"+(date===today?" today":"")} onClick={()=>edit(date)}>
+        <div className="kl-week-day-head"><span><strong>{parseLocal(date).toLocaleDateString("fr-CA",{weekday:"long"})}</strong><small>{parseLocal(date).toLocaleDateString("fr-CA",{day:"numeric",month:"long"})}</small></span><Pencil size={16}/></div>
+        {d ? <>
+          <div className="kl-week-times"><span><Sunrise size={16}/> {d.wake || "—"}</span><span><Moon size={16}/> {d.bed || "—"}</span></div>
+          <div className="kl-week-blocks">{d.blocks?.length ? d.blocks.map(b=><span key={b.id}><IconFor type={b.type} size={17}/> {b.type} · {b.duration} min {b.done&&<Check size={14}/>}</span>) : <span>Repos / aucune séance prévue</span>}</div>
+          <div className="kl-week-detail"><Coffee size={16}/><span>{d.breakfast || "Déjeuner à préciser"}</span></div>
+          <div className="kl-week-detail"><BedDouble size={16}/><span>Au lit {durationLabel(sleep)} · Réel {durationLabel(d.sleepMinutes)}</span></div>
+        </> : <span className="kl-week-empty"><Plus size={18}/> Planifier cette journée</span>}
+      </button>;
+    })}</div>
+    <section className="kl-week-import"><h2><BedDouble size={20}/> Sommeil Apple Watch</h2>
+      <p>Tu peux saisir la durée réelle dans chaque journée ou importer le fichier export.xml de l’app Santé. Le traitement se fait sur cet appareil.</p>
+      <label className="kl-week-upload"><Upload size={17}/> {busy?"Lecture en cours…":"Importer un export Santé XML"}
+        <input type="file" accept=".xml,text/xml,application/xml" disabled={busy} onChange={importFile}/></label>
+      <p className="kl-week-hint">Dans Santé sur iPhone, touche ton profil puis « Exporter toutes les données de Santé ». Décompresse le ZIP dans Fichiers et sélectionne export.xml. L’import est manuel.</p>
+      {pending && <div className="kl-week-confirm"><p>Importer {pending.length} nuit(s) ? Les durées déjà saisies aux mêmes dates seront remplacées.</p>
+        <button onClick={confirmImport}>Confirmer l’import</button> <button onClick={()=>setPending(null)}>Annuler</button></div>}
+    </section>
+    {message&&<p role="status" className="kl-week-message">{message}</p>}
+    {selected && draft && <div className="kl-week-overlay" onClick={()=>setSelected(null)}>
+      <form className="kl-week-form" onClick={e=>e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-label="Modifier la journée">
+        <h2>{parseLocal(selected).toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long"})}</h2>
+        <p className="kl-week-hint">Le coucher correspond au soir précédent le réveil affiché.</p>
+        <div className="kl-week-fields">
+          <label>Réveil<input type="time" required value={draft.wake} onChange={e=>change("wake",e.target.value)}/></label>
+          <label>Coucher la veille<input type="time" required value={draft.bed} onChange={e=>change("bed",e.target.value)}/></label>
+          <label>Sommeil réel (heures)<input type="number" min="0" max="24" step="0.01" value={draft.sleepMinutes===""?"":Math.round(Number(draft.sleepMinutes)/60*100)/100}
+            onChange={e=>{change("sleepMinutes",e.target.value===""?"":Math.round(Number(e.target.value)*60));}} onBlur={()=>{if(draft.sleepMinutes!=="")change("sleepSource","Saisie manuelle");}}/></label>
+          <label>Énergie / 10<input type="number" min="1" max="10" value={draft.energy} onChange={e=>change("energy",e.target.value)}/></label>
+        </div>
+        <p className="kl-week-hint">Temps au lit prévu · {durationLabel(plannedSleep(draft.bed,draft.wake))}. Le sommeil réel peut être plus court.</p>
+        <label>Déjeuner<input value={draft.breakfast} onChange={e=>change("breakfast",e.target.value)}/></label>
+        <h3>Programme</h3>
+        {draft.blocks.map(b=><div className="kl-week-block-edit" key={b.id}>
+          <select aria-label="Activité" value={b.type} onChange={e=>blockChange(b.id,{type:e.target.value})}>{TYPES.map(([type])=><option key={type}>{type}</option>)}</select>
+          <label>Minutes<input type="number" min="0" max="600" required value={b.duration} onChange={e=>blockChange(b.id,{duration:Number(e.target.value)})}/></label>
+          <label><input type="checkbox" checked={!!b.done} onChange={e=>blockChange(b.id,{done:e.target.checked})}/> Fait</label>
+          <button type="button" aria-label="Supprimer cette activité" onClick={()=>change("blocks",draft.blocks.filter(x=>x.id!==b.id))}><Trash2 size={16}/></button>
+          <input aria-label="Consignes de l’activité" placeholder="Exercices ou kata à travailler" value={b.notes||""} onChange={e=>blockChange(b.id,{notes:e.target.value})}/>
+        </div>)}
+        <button type="button" onClick={()=>change("blocks",[...draft.blocks,{id:uid(),type:"Kata",duration:10,done:false,notes:""}])}><Plus size={16}/> Ajouter une activité</button>
+        <label>Notes<input value={draft.notes||""} onChange={e=>change("notes",e.target.value)}/></label>
+        <div className="kl-week-actions"><button type="button" onClick={()=>setSelected(null)}>Annuler</button><button type="submit">Enregistrer</button></div>
+      </form>
+    </div>}
+  </div>;
+}
