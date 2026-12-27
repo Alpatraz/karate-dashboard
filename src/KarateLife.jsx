@@ -19,11 +19,13 @@ import {
 } from "./karatelife/core.js";
 import "./KarateLife.css";
 import HomeV2 from "./HomeV2.jsx";
+import WeekPlanner from "./karatelife/WeekPlanner.jsx";
 import "./KarateLifeV2.css";
 
 const ClassicDashboard = React.lazy(() => import("./App.jsx"));
 const MAIN_MENU = [
   { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+  { id: "planning", label: "Planning 7 jours", icon: CalendarClock },
   { id: "training", label: "Entraînements", icon: CalendarDays },
   { id: "technique", label: "Technique & vidéos", icon: BookOpen },
   { id: "competition", label: "Compétitions", icon: Trophy },
@@ -503,6 +505,7 @@ export default function KarateLife() {
       </header>
       <main className="kl-content" id="contenu">
         {tab==="dashboard"&&<HomeV2 ctx={ctx}/>}
+        {tab==="planning"&&<WeekPlanner key={activeProfile.id} profile={activeProfile} data={data} setData={setData}/>}
         {tab==="training"&&<Training ctx={ctx}/>}
         {tab==="technique"&&<Techniques ctx={ctx}/>}
         {tab==="competition"&&<Competitions ctx={ctx}/>}
