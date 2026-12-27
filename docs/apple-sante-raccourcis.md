@@ -10,7 +10,7 @@ Dans Karaté Life, connecte ton compte Supabase, ouvre Planning 7 jours, puis cr
 
 1. Dans Raccourcis, crée une automatisation personnelle quotidienne après le réveil, par exemple à 6 h 30. Choisis Exécuter immédiatement si cette option est proposée.
 2. Ajoute Rechercher des échantillons Santé, type Analyse du sommeil, sur les 18 dernières heures. Si la sélection des sources est disponible, conserve les échantillons de l’Apple Watch. Exclue Au lit. Utilise uniquement les phases de la nuit que tu souhaites envoyer.
-3. Répète pour chaque échantillon. Récupère ses détails Date de début, Date de fin et Valeur. Formate les dates en ISO 8601 avec fuseau. Convertis la valeur en core (fondamental), deep (profond), rem (paradoxal), asleep (endormi sans phase) ou awake (éveillé). Ajoute un dictionnaire contenant start, end et stage à une liste. Ignore les autres valeurs.
+3. Répète pour chaque échantillon. Récupère ses détails Date de début, Date de fin et Valeur. Formate les dates en ISO 8601 avec fuseau. Utilise directement la valeur française de Santé pour stage (Profond, Fondamental, Paradoxal ou Actif). Karaté Life effectue la conversion automatiquement. Aucun dictionnaire de traduction n’est nécessaire. Ajoute un dictionnaire contenant start, end et stage à une liste. Ignore les autres valeurs.
 4. Si la liste est vide, arrête le raccourci sans envoyer. Sinon, formate la date locale du réveil en AAAA-MM-JJ.
 5. Avec Obtenir le contenu de l’URL, utilise l’adresse affichée dans Karaté Life. Méthode POST. En-têtes apikey = clé publique affichée et Content-Type = application/json. Corps JSON avec p_token = ton jeton privé, p_date = date du réveil et p_samples = la liste de dictionnaires. Les dates doivent comporter leur fuseau. Les noms des actions peuvent varier selon la langue d’iOS.
 6. Lance le raccourci une première fois et autorise la lecture du sommeil et l’accès réseau. Vérifie que le résultat est true, puis ouvre le planning et actualise la liaison. Vérifie une nuit avant d’activer l’automatisation quotidienne.
@@ -22,7 +22,7 @@ Exemple de structure, avec un jeton fictif à remplacer localement
   "p_token": "JETON_PRIVE_DU_PROFIL",
   "p_date": "2026-12-27",
   "p_samples": [
-    {"start":"2026-12-26T23:00:00-05:00","end":"2026-12-27T06:00:00-05:00","stage":"asleep"}
+    {"start":"2026-12-26T23:00:00-05:00","end":"2026-12-27T06:00:00-05:00","stage":"Endormi"}
   ]
 }
 ```
