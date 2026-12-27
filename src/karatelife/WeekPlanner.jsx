@@ -3,6 +3,7 @@ import { Activity, Bike, CalendarDays, ChevronLeft, ChevronRight, Coffee, Dumbbe
 import { isoDate, parseLocal, uid } from "./core.js";
 import "./week-planner.css";
 import SleepTrends from "./SleepTrends.jsx";
+import AppleHealthLink from "./AppleHealthLink.jsx";
 
 const TYPES = [
   ["Vélo stationnaire", Bike], ["Musculation", Dumbbell], ["Mobilité / étirements", StretchHorizontal],
@@ -165,10 +166,12 @@ export default function WeekPlanner({ profile, data, setData }) {
           <div className="kl-week-blocks">{d.blocks?.length ? d.blocks.map(b=><span key={b.id}><IconFor type={b.type} size={17}/> {b.type} · {b.duration} min {b.done&&<Check size={14}/>}</span>) : <span>Repos / aucune séance prévue</span>}</div>
           <div className="kl-week-detail"><Coffee size={16}/><span>{d.breakfast || "Déjeuner à préciser"}</span></div>
           <div className="kl-week-detail"><BedDouble size={16}/><span>Au lit {durationLabel(sleep)} · Réel {durationLabel(d.sleepMinutes)}</span></div>
+          {d.appleSleep?.phases && <div className="kl-week-detail"><span>Phases · {Object.entries(d.appleSleep.phases).map(([k,v])=>({core:"Léger",deep:"Profond",rem:"Paradoxal",asleep:"Endormi",awake:"Éveil"}[k]||k)+": "+v+" min").join(" · ")}</span></div>}
           <div className="kl-week-detail"><Moon size={16}/><span>Score de sommeil {d.sleepScore === "" || d.sleepScore == null ? "—" : d.sleepScore + " / 100"}</span></div>
         </> : <span className="kl-week-empty"><Plus size={18}/> Planifier cette journée</span>}
       </button>;
     })}</div>
+    <AppleHealthLink profile={profile} setData={setData}/>
     <section className="kl-week-import"><h2><BedDouble size={20}/> Sommeil Apple Watch</h2>
       <p>Tu peux saisir la durée réelle dans chaque journée ou importer le fichier export.xml de l’app Santé. Le traitement se fait sur cet appareil.</p>
       <label className="kl-week-upload"><Upload size={17}/> {busy?"Lecture en cours…":"Importer un export Santé XML"}
