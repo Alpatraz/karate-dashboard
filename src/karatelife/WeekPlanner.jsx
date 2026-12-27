@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Activity, Bike, CalendarDays, ChevronLeft, ChevronRight, Coffee, Dumbbell, Moon, Pencil, Plus, Trash2, Upload, BedDouble, Check, Sunrise, StretchHorizontal } from "lucide-react";
 import { isoDate, parseLocal, uid } from "./core.js";
 import "./week-planner.css";
+import SleepTrends from "./SleepTrends.jsx";
 
 const TYPES = [
   ["Vélo stationnaire", Bike], ["Musculation", Dumbbell], ["Mobilité / étirements", StretchHorizontal],
@@ -99,6 +100,7 @@ export async function readAppleSleep(file) {
 export default function WeekPlanner({ profile, data, setData }) {
   const today=isoDate();
   const [first,setFirst]=useState(today);
+  const [view,setView]=useState("planning");
   const [selected,setSelected]=useState(null);
   const [draft,setDraft]=useState(null);
   const [message,setMessage]=useState("");
@@ -141,7 +143,10 @@ export default function WeekPlanner({ profile, data, setData }) {
     });
     setMessage(pending.length+" nuit(s) importée(s).");setPending(null);
   }
+  const tabs=<div className="kl-week-tabs" aria-label="Vue du planning"><button type="button" aria-pressed={view==="planning"} onClick={()=>setView("planning")}><CalendarDays size={17}/> Planning</button><button type="button" aria-pressed={view==="trends"} onClick={()=>setView("trends")}><Activity size={17}/> Tendances</button></div>;
+  if(view==="trends") return <div className="kl-week">{tabs}<SleepTrends plans={plans}/></div>;
   return <div className="kl-week">
+    {tabs}
     <div className="kl-week-heading"><div><small>PLANIFICATION PERSONNELLE · {profile?.nom}</small>
       <h1>Mes 7 prochains jours</h1><p>Prépare tes matins et compare ton sommeil prévu au sommeil enregistré.</p></div>
       <button type="button" onClick={fill}><Plus size={17}/> Ajouter un modèle</button></div>
