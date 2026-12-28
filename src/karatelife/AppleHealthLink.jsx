@@ -23,9 +23,14 @@ export default function AppleHealthLink({ profile, setData }) {
       for(const row of data){
         const old=plans[row.sleep_date]||{wake:"",bed:"",breakfast:"",blocks:[],sleepMinutes:"",sleepScore:"",energy:"",notes:""};
         if(old.appleSleep?.updatedAt===row.updated_at) continue;
+        const bounds=row.phases?._bounds;
+        const clock=v=>typeof v==="string" ? (v.match(/T(\d{2}:\d{2})/)||[])[1]||"" : "";
+        const sleepStart=clock(bounds?.start), sleepEnd=clock(bounds?.end);
         const useDuration=old.sleepMinutes==null||old.sleepMinutes===""||old.sleepSource==="Apple Santé automatique";
-        plans[row.sleep_date]={...old,appleSleep:{minutes:row.minutes,phases:row.phases,updatedAt:row.updated_at},
-          ...(useDuration?{sleepMinutes:row.minutes,sleepSource:"Apple Santé automatique"}:{})};
+        plans[row.sleep_date]={...old,appleSleep:{minutes:row.minutes,phases:Object.fromEntries(Object.entries(row.phases||{}).filter(([k,v])=>typeof v==="number")),sleepStart,sleepEnd,updatedAt:row.updated_at},
+          ...(useDuration?{sleepMinutes:row.minutes,sleepSource:"Apple Santé automatique"}:{}),
+          ...(sleepStart&&(!old.bed||old.bedSource==="Apple Santé estimé")?{bed:sleepStart,bedSource:"Apple Santé estimé"}:{}),
+          ...(sleepEnd&&(!old.wake||old.wakeSource==="Apple Santé estimé")?{wake:sleepEnd,wakeSource:"Apple Santé estimé"}:{})};
         changed=true;
       }
       return changed?{...prev,morningPlans:plans}:prev;
