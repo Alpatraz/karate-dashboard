@@ -163,6 +163,7 @@ export default function WeekPlanner({ profile, data, setData }) {
         <div className="kl-week-day-head"><span><strong>{parseLocal(date).toLocaleDateString("fr-CA",{weekday:"long"})}</strong><small>{parseLocal(date).toLocaleDateString("fr-CA",{day:"numeric",month:"long"})}</small></span><Pencil size={16}/></div>
         {d ? <>
           <div className="kl-week-times"><span><Sunrise size={16}/> {d.wake || "—"}</span><span><Moon size={16}/> {d.bed || "—"}</span></div>
+          {d.appleSleep?.sleepStart && <div className="kl-week-detail"><span>Apple · sommeil estimé de {d.appleSleep.sleepStart} à {d.appleSleep.sleepEnd}</span></div>}
           <div className="kl-week-blocks">{d.blocks?.length ? d.blocks.map(b=><span key={b.id}><IconFor type={b.type} size={17}/> {b.type} · {b.duration} min {b.done&&<Check size={14}/>}</span>) : <span>Repos / aucune séance prévue</span>}</div>
           <div className="kl-week-detail"><Coffee size={16}/><span>{d.breakfast || "Déjeuner à préciser"}</span></div>
           <div className="kl-week-detail"><BedDouble size={16}/><span>Au lit {durationLabel(sleep)} · Réel {durationLabel(d.sleepMinutes)}</span></div>
@@ -185,9 +186,13 @@ export default function WeekPlanner({ profile, data, setData }) {
       <form className="kl-week-form" onClick={e=>e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-label="Modifier la journée">
         <h2>{parseLocal(selected).toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long"})}</h2>
         <p className="kl-week-hint">Le coucher correspond au soir précédent le réveil affiché.</p>
+        {draft.appleSleep?.sleepStart && draft.appleSleep?.sleepEnd && <div className="kl-week-hint">
+          Sommeil estimé par Apple · endormissement {draft.appleSleep.sleepStart} · fin du sommeil {draft.appleSleep.sleepEnd}.
+          <button type="button" onClick={()=>setDraft(p=>({...p,bed:p.appleSleep.sleepStart, wake:p.appleSleep.sleepEnd,bedSource:"Apple Santé estimé",wakeSource:"Apple Santé estimé"}))}>Utiliser ces horaires</button>
+        </div>}
         <div className="kl-week-fields">
-          <label>Réveil<input type="time" required value={draft.wake} onChange={e=>change("wake",e.target.value)}/></label>
-          <label>Coucher la veille<input type="time" required value={draft.bed} onChange={e=>change("bed",e.target.value)}/></label>
+          <label>Réveil<input type="time" required value={draft.wake} onChange={e=>setDraft(p=>({...p,wake:e.target.value,wakeSource:"Saisie manuelle"}))}/></label>
+          <label>Coucher la veille<input type="time" required value={draft.bed} onChange={e=>setDraft(p=>({...p,bed:e.target.value,bedSource:"Saisie manuelle"}))}/></label>
           <label>Sommeil réel (heures et minutes)<input type="time" value={draft.sleepMinutes===""?"":String(Math.floor(Number(draft.sleepMinutes)/60)).padStart(2,"0")+":"+String(Number(draft.sleepMinutes)%60).padStart(2,"0")} onChange={e=>{const value=e.target.value;setDraft(p=>({...p,sleepMinutes:value?minutes(value):"",sleepSource:"Saisie manuelle"}));}}/></label>
           <label>Score Apple de sommeil / 100<input type="number" min="0" max="100" step="1" value={draft.sleepScore ?? ""} onChange={e=>change("sleepScore",e.target.value === "" ? "" : Number(e.target.value))}/></label>
           <label>Énergie / 10<input type="number" min="1" max="10" value={draft.energy} onChange={e=>change("energy",e.target.value)}/></label>
