@@ -24,6 +24,7 @@ import StudioHub from "./StudioHub.jsx";
 import HomeV2 from "./HomeV2.jsx";
 import WeekPlanner from "./karatelife/WeekPlanner.jsx";
 import "./KarateLifeV2.css";
+import "./KarateLifeMobile.css";
 
 const ClassicDashboard = React.lazy(() => import("./App.jsx"));
 const MAIN_MENU = [
