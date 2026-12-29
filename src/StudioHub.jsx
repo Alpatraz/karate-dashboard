@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {AlbumImport,LocalVideo,ALBUMS} from './PersonalVideoImport.jsx'
 import {Video,Play,Plus,Tv,ArrowLeft,Search,FolderOpen,ArrowUpRight,BookOpen,Smartphone,FileVideo,Dumbbell,Download,ClipboardList,ChevronRight} from 'lucide-react'
 import {readJSON,writeJSON,uid} from './karatelife/core.js'
 const origin='https://mes-appuis-karate.netlify.app'
@@ -34,6 +35,7 @@ export default function StudioHub({ctx}){
  const [peek,setPeek]=useState(null),[qr,setQr]=useState(''),[incoming,receive]=useState([])
  const [view,setView]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('Tout'),[notice,tell]=useState(''),[show,setShow]=useState(false),[idx,pick]=useState(0),[tick,refresh]=useState(0)
  const [title,setTitle]=useState(''),[link,setLink]=useState(''),[file,setFile]=useState(null),[busy,setBusy]=useState(false)
+ const [albumOpen,setAlbumOpen]=useState(false),[albumFilter,setAlbumFilter]=useState('Tous'),[localVideo,setLocalVideo]=useState('')
  const frame=useRef(null),popup=useRef(null)
  const plans=arr(pk),pending=arr(rk).filter(r=>!data.sessions.some(s=>s.id==='studio-'+r.id))
  const seen=new Set(),media=[],channels=[],prefKey='kl_playback_'+profile.id
@@ -51,7 +53,7 @@ export default function StudioHub({ctx}){
  if(!key||seen.has(key))continue
  seen.add(key)
  if(!v.fileId&&(v.type==='channel'||/youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(url))&&source(url)){channels.push({url,name:v.channel||String(v.titre||v.title||'Chaîne').replace(/ — vidéo \d+$/,'')});continue}
- media.push({name:v.titre||v.title||'Vidéo',type:v.theme||v.category||'Kata',original:url,external:prefs[url]?.external??v.external,url:source(prefs[url]?.url)==='Facebook'?prefs[url].url:url,fileId:v.fileId||'',provider:v.fileId?'Personnel':source(url)||'Autre lien'})
+ media.push({name:v.titre||v.title||'Vidéo',type:v.theme||v.category||'Kata',original:url,external:prefs[url]?.external??v.external,url:source(prefs[url]?.url)==='Facebook'?prefs[url].url:url,fileId:v.fileId||'',album:v.album||'',provider:v.fileId?'Personnel':source(url)||'Autre lien'})
  }
  useEffect(()=>{
  if(!location.hash.startsWith('#studio/import/'))return
@@ -79,7 +81,7 @@ export default function StudioHub({ctx}){
  if(!writeJSON(mk,[...rows,...arr(mk)]))return tell('Espace insuffisant pour la copie.')
  receive([]);tell(rows.length+' liens ajoutés à ce profil. Les données existantes sont conservées.')
  }
- const visible=media.filter(v=>(filter==='Tout'||v.provider===filter)&&(v.name+' '+v.type+' '+v.provider).toLowerCase().includes(query.toLowerCase()))
+ const visible=media.filter(v=>(albumFilter==='Tous'||v.album===albumFilter)&&(filter==='Tout'||v.provider===filter)&&(v.name+' '+v.type+' '+v.provider).toLowerCase().includes(query.toLowerCase()))
  const go=(screen,extra='')=>{tell('');setView('/studio/index.html?view='+screen+'&plan='+idx+extra)}
  function close(){setView('');refresh(n=>n+1)}
  function launch(v,append){
@@ -128,8 +130,9 @@ export default function StudioHub({ctx}){
  </div>
  {incoming.length>0&&<div className="dlreview"><strong>Recevoir {incoming.length} liens dans le profil de {profile.nom}</strong><p>{incoming.map(x=>x[0]).join(' · ')}</p><div className="dlrow"><button onClick={importLinks}>Ajouter sans remplacer</button><button onClick={()=>receive([])}>Annuler</button></div></div>}
  {pending.map(r=><div key={r.id} className="dlrow dlreview"><strong>{r.title} · {r.duration} min</strong><button onClick={()=>openReview(r)}>Valider dans mon journal <ChevronRight/></button></div>)}
- <div className="dlrow dlhead"><h2>Vidéothèque <span>{visible.length}</span></h2><div className="dlrow"><button onClick={()=>qr?setQr(''):share()}><Smartphone/> {qr?'Masquer le QR':'Copier vers iPhone'}</button><button className="dlgold" onClick={()=>{setShow(!show);tell('')}}><Plus/> Ajouter une vidéo</button></div></div>
+ <div className="dlrow dlhead"><h2>Vidéothèque <span>{visible.length}</span></h2><div className="dlrow"><button onClick={()=>qr?setQr(''):share()}><Smartphone/> {qr?'Masquer le QR':'Copier vers iPhone'}</button><button className="dlgold" onClick={()=>{setShow(!show);tell('')}}><Plus/> Ajouter une vidéo</button><button onClick={()=>setAlbumOpen(!albumOpen)}><FolderOpen/> Albums Photos</button></div></div>
  {notice&&<p role="status" className="dlnotice">{notice}</p>}
+ {albumOpen&&<AlbumImport key={profile.id} profile={profile} storeVideo={storeVideo} onImported={()=>{refresh(n=>n+1);setFilter("Tout");setAlbumFilter("Tous");setQuery("")}}/>}
  {qr&&<div className="dlreview"><strong>Scanne ce code avec ton iPhone</strong><p>Choisis le bon profil puis touche « Ajouter sans remplacer ». Ce code contient les liens YouTube et Facebook, y compris les chaînes. Garde-le privé.</p><iframe sandbox="allow-scripts" title="Code QR de ma bibliothèque" src={'/library-qr.html#'+encodeURIComponent(qr)} style={{width:'100%',height:380,border:0}}/></div>}
  {show&&<form onSubmit={add} className="dlform">
  <input placeholder="Titre de la vidéo" aria-label="Titre de la vidéo" value={title} onChange={e=>setTitle(e.target.value)}/>
@@ -139,10 +142,11 @@ export default function StudioHub({ctx}){
  <button disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button>
  </form>}
  <div className="dlrow"><label className="dlsearch"><Search/><input type="search" placeholder="Rechercher un kata, un exercice…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+ <select aria-label="Filtrer par album" value={albumFilter} onChange={e=>setAlbumFilter(e.target.value)}>{["Tous",...ALBUMS].map(a=><option key={a}>{a}</option>)}</select>
  <select aria-label="Filtrer les vidéos" value={filter} onChange={e=>setFilter(e.target.value)}>{['Tout','Personnel','YouTube','Facebook','Fichier web','Autre lien'].map(k=><option key={k}>{k}</option>)}</select></div>
  {plans.length>0&&<label className="dlrow dlplan">Ajouter les vidéos à<select aria-label="Programme de destination" value={idx} onChange={e=>pick(+e.target.value)}>{plans.map((p,i)=><option key={i} value={i}>{p.title}</option>)}</select></label>}
  <div className="dlcards">{visible.map(v=><article key={v.fileId||v.original}>
- <div className="dlrow"><span className={'dlbadge '+v.provider.split(' ')[0]}>{v.fileId?<FileVideo/>:<Video/>}{v.provider}</span><small>{v.type}</small></div>
+ <div className="dlrow"><span className={'dlbadge '+v.provider.split(' ')[0]}>{v.fileId?<FileVideo/>:<Video/>}{v.provider}</span><small>{v.album||v.type}</small></div>
  <h3>{v.name}</h3>
  {v.provider==='Facebook'&&<div style={{fontSize:13}}>
  {v.external&&<p style={{marginBottom:8,color:'#9c4c13'}}>Lecture sur Facebook uniquement</p>}
@@ -151,6 +155,7 @@ export default function StudioHub({ctx}){
  </div>}
  {v.provider==='YouTube'&&media.some(other=>other!==v&&other.provider==='YouTube'&&embed(other)===embed(v))&&<small style={{marginLeft:0}}>Même vidéo · autre lien enregistré</small>}
  <div className="dlrow">
+ {v.fileId&&<button onClick={()=>setLocalVideo(v.fileId)}><Video/> Lire</button>}
  {!v.external&&['Facebook','YouTube'].includes(v.provider)&&<button onClick={()=>setPeek(v)} aria-label={'Visionner '+v.name}><Video/></button>}
  {!v.external&&v.provider!=='Autre lien'&&<><button onClick={()=>launch(v,false)}><Play/> {v.provider==="Facebook"?"Séance":"Extrait"}</button><button aria-label={'Ajouter '+v.name+' au programme'} onClick={()=>launch(v,true)}><Plus/> Bloc</button></>}
  {source(v.url)&&<a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={'Ouvrir '+v.name}>{v.external?'Facebook ':''}<ArrowUpRight/></a>}
@@ -162,6 +167,7 @@ export default function StudioHub({ctx}){
  <p>Copie les programmes et l’historique du navigateur actuel. Pour changer d’appareil, exporte la sauvegarde, puis importe-la sur l’autre appareil. Les fichiers personnels doivent être ajoutés à nouveau.</p>
  {past.map((h,i)=><p key={i}>{String(h.date).slice(0,10)} · {h.tab} · {h.count} séries</p>)}</details>
  {channels.length>0&&<><h2 style={{fontSize:22,fontWeight:750,marginTop:20}}>Mes chaînes</h2><div className="dlcards">{channels.map(c=><article key={c.url}><strong>{c.name}</strong><a href={c.url} target="_blank" rel="noopener noreferrer">Choisir une vidéo <ArrowUpRight/></a></article>)}</div></>}
+ {localVideo&&<LocalVideo id={localVideo} onClose={()=>setLocalVideo("")}/>}
  {peek&&<div className="dlframe"><div className="dlrow"><button onClick={()=>setPeek(null)}><ArrowLeft/> Studio</button><strong>{peek.name}</strong><a href={peek.url} target="_blank" rel="noopener noreferrer" style={{color:'#f1bf63'}}>Ouvrir sur {peek.provider} ↗</a></div><iframe title="Lecture vidéo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen src={embed(peek)}/><div className="dlrow"><button onClick={()=>{launch(peek,false);setPeek(null)}}>Créer une séance vidéo</button><span>Si le lecteur est bloqué, ouvre la vidéo sur {peek.provider}.</span></div></div>}
  {view&&<div className="dlframe"><div className="dlrow"><button onClick={close}><ArrowLeft/> Studio</button><strong>{profile.nom}</strong><span> KARATÉ LIFE</span></div><iframe title="Studio Mes appuis" ref={frame} src={view} allow="autoplay; fullscreen; screen-wake-lock; clipboard-write" allowFullScreen/></div>}
  </section>
