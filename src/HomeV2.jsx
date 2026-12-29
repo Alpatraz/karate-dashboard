@@ -105,6 +105,31 @@ export default function HomeV2({ctx}){
   const nextPlanned=readJSON("karate_events_"+profile.id,[]);
   const planned=Array.isArray(nextPlanned)?nextPlanned.filter(e=>e.date>=now&&e.status!=="fait").sort((a,b)=>a.date.localeCompare(b.date))[0]:null;
   const targetMonth=monthlyGoal;
+  const phone=React.useSyncExternalStore(watchPhone,isPhone,()=>false);
+  if(phone){
+    const target=Math.max(1,Number(stats.target)||4);
+    const count=completedThisWeek.length;
+    return <div className="kl-phone">
+      <time dateTime={now}>{new Date().toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long"})}</time>
+      <h1>Bonjour {profile.nom}</h1>
+      <section className="kp-week">
+        <button onClick={()=>navigate("analytics")}>
+          <div><span>Cette semaine</span><strong>{hoursLabel(stats.weekMinutes)}</strong><small>{count} séance{count===1?"":"s"} sur {target}</small></div>
+          <div className="kp-ring" style={{"--done":Math.min(100,count/target*100)+"%"}}><span><Activity size={30}/></span></div>
+        </button>
+        <button onClick={()=>navigate("studio")}><Play size={18} fill="currentColor"/> Ouvrir le Studio</button>
+      </section>
+      <div className="kp-shortcuts">{[[Plus,"Séance",()=>open("session")],[HeartPulse,"Bilan",()=>open("checkin")],[Video,"Vidéos",()=>navigate("studio")],[Trophy,"Compétitions",()=>navigate("competition")]].map(([Icon,label,action])=>
+        <button key={label} onClick={action}><span><Icon size={22}/></span>{label}</button>)}</div>
+      <h2>À venir</h2>
+      <section className="kp-list">
+        <button onClick={()=>navigate(planned?"legacy":"planning")}><CalendarDays/><span>{planned?.title|| (planned?"Entraînement prévu":"Planifier ma semaine")}<small>{planned?shortDate(planned.date)+" "+(planned.time||""):"Planning sur 7 jours"}</small></span><ChevronRight/></button>
+        <button onClick={()=>navigate("competition")}><Trophy/><span>{nearest?.name||"WKC Orlando 2027"}<small>{nearest?shortDate(nearest.date):shortDate(WORLD_START)}</small></span><ChevronRight/></button>
+      </section>
+      <h2>Mon suivi</h2>
+      <section className="kp-list">{[[Moon,"Sommeil","health",checkins[0]?.sleep?numberLabel(checkins[0].sleep)+" h · "+shortDate(checkins[0].date):"Santé et récupération"],[Activity,"Journal","training",recent[0]?.title||"Mes entraînements"],[BookOpen,"Techniques","technique","Katas et armes"],[Target,"Objectifs","goals","Mes priorités"],[Users,"Famille","family","Changer de profil"]].map(([Icon,label,id,detail])=><button key={id} onClick={()=>navigate(id)}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight/></button>)}</section>
+    </div>
+  }
   return <div className="kl2-home">
     <header className="kl2-masthead">
       <div className="kl2-mast-text"><div className="kl2-brand-title">KARATÉ <em>LIFE</em></div>
@@ -216,4 +241,11 @@ export default function HomeV2({ctx}){
     </div>
     <div className="kl2-footnote"><Sparkles size={13}/> Des données réelles : les indicateurs sont calculés à partir de ton historique, sans valeurs de démonstration.</div>
   </div>;
+}
+
+function isPhone(){return window.matchMedia("(max-width:760px)").matches}
+function watchPhone(update){
+ const mq=window.matchMedia("(max-width:760px)")
+ mq.addEventListener("change",update)
+ return ()=>mq.removeEventListener("change",update)
 }
