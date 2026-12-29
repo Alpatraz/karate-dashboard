@@ -1,0 +1,159 @@
+/* Karaté Life — présentation iPhone et petits écrans */
+@media (max-width: 760px) {
+  .kl-shell {
+    --kl-cream:#f4f3ef; --kl-ink:#20221f; --kl-text:#62655f;
+    --kl-line:#e4e3dc; --kl-gold:#946b21; --kl-gold-light:#dfb663;
+    background:#f4f3ef; color:#20221f; min-height:100dvh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .kl-shell .kl-main-wrap {margin-left:0; min-height:100dvh; width:100%}
+  .kl-shell .kl-topbar, .kl-shell .kl2-on-home .kl-topbar {
+    position:sticky; top:0; left:auto; right:auto; height:calc(58px + env(safe-area-inset-top,0px));
+    padding:env(safe-area-inset-top,0px) 16px 0; display:flex; align-items:center;
+    justify-content:space-between; gap:10px; background:rgba(250,249,246,.94);
+    border:0; border-bottom:1px solid #e4e3dc; pointer-events:auto;
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); z-index:30;
+  }
+  .kl-shell .kl-mobile-brand {display:flex; align-items:center; gap:8px; margin-right:auto}
+  .kl-shell .kl-mobile-brand svg {color:#946b21}
+  .kl-shell .kl-mobile-brand strong {color:#20221f;font-size:17px;font-style:italic;letter-spacing:-.055em}
+  .kl-shell .kl-mobile-brand em {color:#946b21}
+  .kl-shell .kl-mobile-menu, .kl-shell .kl2-on-home .kl-mobile-menu {
+    display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;
+    border:1px solid #e4e3dc;border-radius:14px;background:#fff;color:#252720;
+  }
+  .kl-shell .kl-top-crumb,.kl-shell .kl-top-actions .kl-today-check,
+  .kl-shell .kl-profile-pill strong,.kl-shell .kl-profile-pill>svg {display:none}
+  .kl-shell .kl-profile-pill,.kl-shell .kl2-on-home .kl-profile-pill {
+    padding:0;width:42px;height:42px;display:grid;place-items:center;border:0;
+    background:transparent;border-radius:50%;
+  }
+  .kl-shell .kl-profile-pill>span {width:38px;height:38px;border-radius:50%;font-size:16px;background:#ead6a7;color:#423117}
+  .kl-shell .kl-content,.kl-shell .kl2-on-home .kl-content {
+    width:100%;max-width:100%;padding:18px 16px calc(88px + env(safe-area-inset-bottom,0px));margin:0;
+  }
+  .kl-shell .kl-bottom-nav {
+    display:flex;position:fixed;inset:auto 0 0;height:calc(62px + env(safe-area-inset-bottom,0px));
+    padding:4px 8px env(safe-area-inset-bottom,0px);background:rgba(250,249,246,.96);
+    border-top:1px solid #deddd6;box-shadow:0 -4px 20px #2727190a;z-index:60;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);align-items:stretch;
+  }
+  .kl-shell .kl-bottom-nav button {
+    display:flex;flex:1;min-width:0;align-items:center;justify-content:center;flex-direction:column;
+    gap:2px;border:0;background:transparent;color:#62655f;font-size:11px;font-weight:600;
+  }
+  .kl-shell .kl-bottom-nav button svg {width:22px;height:22px}
+  .kl-shell .kl-bottom-nav button.is-active {color:#805b19}
+  .kl-shell .kl-sidebar {width:min(310px,86vw);background:#faf9f6;color:#242621;border:0;
+    padding-top:calc(20px + env(safe-area-inset-top,0px));z-index:70}
+  .kl-shell .kl-sidebar .kl-brand strong,.kl-shell .kl-sidebar-footer strong {color:#20221f}
+  .kl-shell .kl-sidebar .kl-brand-emblem {background:#f0e5cb;color:#805b19}
+  .kl-shell .kl-sidebar .kl-brand em {color:#946b21}
+  .kl-shell .kl-sidebar .kl-nav-item {color:#41443e;font-size:15px;min-height:46px}
+  .kl-shell .kl-sidebar .kl-nav-item.is-active {background:#eee3c9;color:#644710;box-shadow:none}
+  .kl-shell .kl-sidebar-title {color:#686960}
+  .kl-shell .kl-sidebar-footer {border-color:#e4e3dc}
+  .kl-shell .kl-drawer-cover {z-index:65;background:#17181366}
+  .kl-shell .kl2-masthead {display:none}
+  .kl-shell .kl2-mobile-intro {display:block;position:relative;overflow:visible;
+    padding:0;margin:0 0 20px;background:none;border:0;box-shadow:none;height:auto}
+  .kl-shell .kl2-mobile-intro-photo {display:none}
+  .kl-shell .kl2-mobile-intro h1 {font-size:clamp(28px,7vw,36px);line-height:1.13;
+    letter-spacing:-.045em;font-weight:760;color:#20221f;margin:0}
+  .kl-shell .kl2-mobile-intro p {font-size:15px;line-height:1.4;color:#62655f;margin:7px 0 0}
+  .kl-shell .kl2-mobile-intro p br {display:none}
+  .kl-shell .kl2-goal {height:auto;min-height:76px;margin:0 0 18px;padding:14px 16px;
+    background:#262820;border:1px solid #383a30;border-radius:20px;box-shadow:0 3px 8px #22231b12;color:#fff}
+  .kl-shell .kl2-goal:before,.kl-shell .kl2-goal-skyline {display:none}
+  .kl-shell .kl2-goal-left {gap:12px;min-width:0}
+  .kl-shell .kl2-goal-left>svg {color:#e5bc69;width:25px;height:25px;flex:none}
+  .kl-shell .kl2-goal-left small {display:block;color:#dbcbab;font-size:10px;letter-spacing:.08em}
+  .kl-shell .kl2-goal-left strong {display:block;font-size:16px;white-space:normal;line-height:1.25;color:#fff}
+  .kl-shell .kl2-goal-right {flex:none}
+  .kl-shell .kl2-goal-right>span {background:#494333;color:#ffe2a0;border:0;border-radius:12px;padding:7px 10px;font-size:14px}
+  .kl-shell .kl2-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}
+  .kl-shell .kl2-stats>.kl2-stat:nth-child(5) {display:block;grid-column:span 2}
+  .kl-shell .kl2-stat {background:#fff;border:1px solid #e4e3dc;border-radius:18px;
+    min-height:108px;padding:14px;box-shadow:0 2px 5px #29291e06;min-width:0}
+  .kl-shell .kl2-stat-head {display:flex;align-items:center;gap:8px;margin:0 0 9px;color:#686a61}
+  .kl-shell .kl2-stat-head svg {width:19px;height:19px;color:#946b21;flex:none}
+  .kl-shell .kl2-stat-head span {font-size:13px;font-weight:600}
+  .kl-shell .kl2-stat>strong {display:block;color:#20221f;font-size:25px;line-height:1.15;letter-spacing:-.04em}
+  .kl-shell .kl2-stat-help {font-size:12px;color:#62655f;line-height:1.35;display:block;margin-top:4px}
+  .kl-shell .kl2-stat-bar {height:4px;background:#ede9de;margin-top:8px;border-radius:8px}
+  .kl-shell .kl2-stat-bar span {background:#aa8030}
+  .kl-shell .kl2-mobile-cta {display:block}
+  .kl-shell .kl2-mobile-cta>button,.kl-shell .kl-btn-gold {
+    min-height:48px;border-radius:15px;background:#dfb663;color:#242015;border:1px solid #d5ab56;
+    font-size:15px;font-weight:700;box-shadow:none;
+  }
+  .kl-shell .kl2-mobile-cta>button {margin:0 0 12px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+  .kl-shell .kl2-today,.kl-shell .kl2-card,.kl-shell .kl-panel,.kl-shell .kl-week-day,
+  .kl-shell .kl-record,.kl-shell .kl-athlete-card,.kl-shell .kl-tech-item {
+    background:#fff;border:1px solid #e4e3dc;border-radius:20px;box-shadow:0 2px 6px #29291e06;
+  }
+  .kl-shell .kl2-today {margin:0 0 12px;overflow:hidden}
+  .kl-shell .kl2-today>div {padding:14px 15px 4px;color:#946b21}
+  .kl-shell .kl2-today>div strong {font-size:15px;color:#242621}
+  .kl-shell .kl2-today>button {padding:12px 15px 15px;min-height:55px}
+  .kl-shell .kl2-today>button strong {font-size:15px;color:#242621}
+  .kl-shell .kl2-today>button small {font-size:13px;color:#62655f}
+  .kl-shell .kl2-mobile-actions {gap:10px;margin:0 0 20px}
+  .kl-shell .kl2-mobile-actions button {background:#fff;border:1px solid #e4e3dc;border-radius:16px;
+    min-height:56px;padding:10px;gap:7px;color:#242621}
+  .kl-shell .kl2-mobile-actions button>span {font-size:13px;font-weight:650}
+  .kl-shell .kl2-grid,.kl-shell .kl-content-grid,.kl-shell .kl-dash-grid {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:14px;
+  }
+  .kl-shell .kl2-grid>.kl2-card,.kl-shell .kl-content-grid>*,.kl-shell .kl-dash-grid>* {grid-column:span 1!important;min-width:0}
+  .kl-shell .kl2-card {overflow:hidden;min-height:0}
+  .kl-shell .kl2-card-head,.kl-shell .kl-panel-head {padding:15px 16px;min-height:54px;border-bottom:1px solid #eeede7}
+  .kl-shell .kl2-card-head h2,.kl-shell .kl-panel-head h2 {font-size:17px;color:#242621}
+  .kl-shell .kl2-card-body,.kl-shell .kl-panel-body {padding:15px 16px}
+  .kl-shell .kl2-session-row,.kl-shell .kl2-priorities-list button {min-height:54px}
+  .kl-shell .kl2-session-text strong,.kl-shell .kl2-priorities-list strong {font-size:15px}
+  .kl-shell .kl2-session-text small,.kl-shell .kl2-priorities-list small,
+  .kl-shell .kl2-smallnote,.kl-shell .kl2-footnote {font-size:12px;color:#62655f}
+  .kl-shell .kl2-health-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .kl-shell .kl2-health-grid>button {min-height:80px;padding:10px;border-radius:14px}
+  .kl-shell .kl2-health-grid small {font-size:12px}
+  .kl-shell .kl2-health-grid strong {font-size:18px}
+  .kl-shell .kl2-analytics-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .kl-shell .kl2-chart-weight {display:block}
+  .kl-shell .kl2-chart-col+.kl2-chart-col,.kl-shell .kl2-meter-col {border:0;border-top:1px solid #e4e3dc;padding:12px 0 0}
+  .kl-shell .kl2-chart {height:175px}
+  .kl-shell .kl2-family-list,.kl-shell .kl-family-cards,.kl-shell .kl-summary-row,.kl-shell .kl-kpis {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  }
+  .kl-shell .kl2-priorities-list {grid-template-columns:1fr;padding-right:0}
+  .kl-shell .kl2-karate-ring {display:none}
+  .kl-shell .kl-page-heading {padding:0;margin:0 0 18px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+  .kl-shell .kl-page-heading h1 {font-size:30px;letter-spacing:-.04em}
+  .kl-shell .kl-page-heading p {font-size:15px;color:#62655f}
+  .kl-shell .kl-page-action {width:100%;display:flex;flex-wrap:wrap;gap:8px}
+  .kl-shell .kl-btn,.kl-shell .kl-small-action,.kl-shell .kl-icon-button {min-height:44px}
+  .kl-shell .kl-btn {border-radius:13px;font-size:14px}
+  .kl-shell .kl-filter-line {display:flex;flex-wrap:wrap;gap:8px}
+  .kl-shell .kl-search {width:100%;min-width:0}
+  .kl-shell .kl-tech-list,.kl-shell .kl-form-grid {grid-template-columns:minmax(0,1fr)}
+  .kl-shell .kl-form-full {grid-column:span 1}
+  .kl-shell input,.kl-shell select,.kl-shell textarea {font-size:16px;max-width:100%}
+  .kl-shell .kl-dialog-backdrop {padding:0;align-items:flex-end;z-index:90}
+  .kl-shell .kl-dialog {width:100%;max-width:100%;height:auto;max-height:92dvh;
+    border-radius:24px 24px 0 0;background:#faf9f6;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .kl-shell .kl-dialog-top {padding:18px 16px 12px}
+  .kl-shell .kl-dialog-form {padding:14px 16px 18px}
+  .kl-shell .kl-dialog-actions {position:sticky;bottom:0;background:#faf9f6}
+  .kl-shell .kl-toast {bottom:calc(74px + env(safe-area-inset-bottom,0px));left:12px;right:12px;z-index:100}
+  .kl-shell .kl-week-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .kl-shell .kl-week-heading,.kl-shell .kl-week-nav,.kl-shell .kl-week-actions {flex-wrap:wrap;gap:8px}
+  .kl-shell .kl-week-fields {grid-template-columns:minmax(0,1fr)}
+  .kl-shell .kl-week-overlay {z-index:90}
+  .kl-shell .kl-week-form {max-width:100%;max-height:92dvh;overflow-y:auto;border-radius:22px}
+  .kl-shell .kl-legacy-frame {overflow-x:auto;max-width:100%}
+  .kl-shell :is(.kl2-card,.kl-panel,.kl-record,.kl-tech-item,.kl-week-day) {overflow-wrap:anywhere;min-width:0}
+}
+@media (prefers-reduced-motion:reduce) {
+  .kl-shell * {scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important}
+}
