@@ -174,3 +174,32 @@
   .kl-shell .kl-bottom-nav button {font-size:11px;gap:3px}
   .kl-shell .kl-bottom-nav button.is-active svg {stroke-width:2.6}
 }
+
+@media(max-width:760px){
+.kl-phone{max-width:520px;margin:auto;padding:2px 0 16px}
+.kl-phone time{display:block;color:#65675f;font-size:14px;font-weight:600}
+.kl-phone time:first-letter{text-transform:uppercase}
+.kl-shell .kl-phone h1{font-size:30px;letter-spacing:-.045em;margin:3px 0 18px;overflow-wrap:anywhere}
+.kl-shell .kl-phone h2{font-size:20px;margin:22px 0 10px}
+.kl-phone button{display:flex;align-items:center;background:none;border:0;color:inherit;width:100%;text-align:left;padding:0;gap:12px}
+.kl-phone button:active{opacity:.68}
+.kp-week{background:linear-gradient(120deg,#171b1f,#303430);color:white;padding:20px;border-radius:26px}
+.kp-week button:first-child{justify-content:space-between}
+.kp-week strong{display:block;font-size:34px;letter-spacing:-.04em;line-height:1.35}
+.kp-week small,.kp-week button>div>span{font-size:14px;color:#ece9df}
+.kp-week .kp-ring{border-radius:50%;background:conic-gradient(#f3cb73 var(--done),#ffffff20 0);padding:8px;flex:none}
+.kp-week .kp-ring span{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#272c2a;color:#f3cb73}
+.kl-phone .kp-week button:last-child{justify-content:center;background:#f3cb73;color:#21211c;font-weight:700;font-size:16px;border-radius:15px;min-height:48px;margin-top:18px}
+.kp-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px -5px 0}
+.kl-phone .kp-shortcuts button{flex-direction:column;gap:6px;font-size:clamp(10px,2.9vw,13px);font-weight:600}
+.kp-shortcuts span{display:grid;place-items:center;background:white;border-radius:18px;width:50px;height:50px;color:#805915}
+.kp-shortcuts button:nth-child(2) span{color:#ad4251}
+.kp-shortcuts button:nth-child(3) span{color:#26665e}
+.kp-list{background:white;border-radius:20px;padding:0 16px}
+.kl-phone .kp-list button{min-height:68px;padding:12px 0;font-size:16px;font-weight:650}
+.kp-list button+button{border-top:1px solid #eeede7}
+.kp-list span{flex:1;min-width:0;overflow-wrap:anywhere}
+.kp-list small{display:block;font-size:13px;font-weight:400;color:#62655f;margin-top:2px}
+.kp-list svg{width:21px;color:#936c24}
+.kp-list svg:last-child{width:17px;color:#868780}
+}
