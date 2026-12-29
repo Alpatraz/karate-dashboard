@@ -24,6 +24,7 @@ import StudioHub from "./StudioHub.jsx";
 import HomeV2 from "./HomeV2.jsx";
 import WeekPlanner from "./karatelife/WeekPlanner.jsx";
 import "./KarateLifeV2.css";
+import "./KarateLifeMobile.css";
 
 const ClassicDashboard = React.lazy(() => import("./App.jsx"));
 const MAIN_MENU = [
@@ -527,8 +528,8 @@ export default function KarateLife() {
       <footer className="kl-footer">KARATÉ LIFE · Le progrès se construit séance après séance · Copie locale sur cet appareil</footer>
     </div>
     <nav className="kl-bottom-nav" aria-label="Navigation mobile">
-      {[["dashboard",LayoutDashboard,"Accueil"],["studio",Play,"Studio"],["analytics",ChartNoAxesCombined,"Progrès"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
-        <button key={id} type="button" className={cls(tab===id&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
+      {[["dashboard",LayoutDashboard,"Accueil"],["planning",CalendarClock,"Planning"],["studio",Play,"Studio"],["analytics",ChartNoAxesCombined,"Progrès"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
+        <button key={id} type="button" aria-current={tab===id?"page":undefined} className={cls((tab===id||(id==="more"&&!["dashboard","planning","studio","analytics"].includes(tab)))&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
     </nav>
     {modal&&<Editor key={modal.type+"-"+(modal.item?.id||"new")} modal={modal} onClose={()=>setModal(null)} onSave={onSave}/>}
     {feedback&&<div className="kl-toast" role="status" onClick={()=>setFeedback("")}>{feedback}<button type="button" aria-label="Fermer" onClick={()=>setFeedback("")}><X size={15}/></button></div>}
