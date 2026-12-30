@@ -107,6 +107,7 @@ export default function WeekPlanner({ profile, data, setData }) {
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const [pending,setPending]=useState(null);
+  const [playing,play]=useState(null);
   const plans=data.morningPlans || {};
   const dates=Array.from({length:7},(_,i)=>shift(first,i));
   function edit(date) { setSelected(date); setDraft(structuredClone(plans[date] || emptyDay())); setMessage(""); }
@@ -182,6 +183,11 @@ export default function WeekPlanner({ profile, data, setData }) {
         <button onClick={confirmImport}>Confirmer l’import</button> <button onClick={()=>setPending(null)}>Annuler</button></div>}
     </section>
     {message&&<p role="status" className="kl-week-message">{message}</p>}
+    {playing&&<MorningTimer block={playing} close={()=>play(null)} complete={()=>{
+   blockChange(playing.id,{done:true})
+   setData(p=>{const day=p.morningPlans?.[selected];if(!day)return p
+   return {...p,morningPlans:{...p.morningPlans,[selected]:{...day,blocks:day.blocks.map(b=>b.id===playing.id?{...b,done:true}:b)}}}})
+   }}/>}
     {selected && draft && <div className="kl-week-overlay" onClick={()=>setSelected(null)}>
       <form className="kl-week-form" onClick={e=>e.stopPropagation()} onSubmit={save} role="dialog" aria-modal="true" aria-label="Modifier la journée">
         <h2>{parseLocal(selected).toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long"})}</h2>
@@ -199,10 +205,14 @@ export default function WeekPlanner({ profile, data, setData }) {
         </div>
         <p className="kl-week-hint">Temps au lit prévu · {durationLabel(plannedSleep(draft.bed,draft.wake))}. Le sommeil réel peut être plus court. Recopie le score affiché dans Sommeil sur ta montre.</p>
         <label>Déjeuner<input value={draft.breakfast} onChange={e=>change("breakfast",e.target.value)}/></label>
-        <h3>Programme</h3>
+        <h3>Programme · {draft.blocks.reduce((n,b)=>n+Number(b.duration||0),0)} min</h3>
+        <MorningPicker add={b=>change("blocks",[...draft.blocks,b])}/>
         {draft.blocks.map(b=><div className="kl-week-block-edit" key={b.id}>
-          <select aria-label="Activité" value={b.type} onChange={e=>blockChange(b.id,{type:e.target.value})}>{TYPES.map(([type])=><option key={type}>{type}</option>)}</select>
-          <label>Minutes<input type="number" min="0" max="600" required value={b.duration} onChange={e=>blockChange(b.id,{duration:Number(e.target.value)})}/></label>
+          {guided[b.sessionId]?<div style={{gridColumn:"1 / -1"}}><strong>{b.type}</strong> · {b.duration} min<br/><button type="button" onClick={e=>{
+ const form=e.currentTarget.form;if(!form.reportValidity())return;
+ setData(p=>({...p,morningPlans:{...(p.morningPlans||{}),[selected]:draft}}));play(b)
+}}>▶ Enregistrer et lancer</button></div>:<><select aria-label="Activité" value={b.type} onChange={e=>blockChange(b.id,{type:e.target.value})}>{TYPES.map(([type])=><option key={type}>{type}</option>)}</select>
+          <label>Minutes<input type="number" min="0" max="600" required value={b.duration} onChange={e=>blockChange(b.id,{duration:Number(e.target.value)})}/></label></>}
           <label><input type="checkbox" checked={!!b.done} onChange={e=>blockChange(b.id,{done:e.target.checked})}/> Fait</label>
           <button type="button" aria-label="Supprimer cette activité" onClick={()=>change("blocks",draft.blocks.filter(x=>x.id!==b.id))}><Trash2 size={16}/></button>
           <input aria-label="Consignes de l’activité" placeholder="Exercices ou kata à travailler" value={b.notes||""} onChange={e=>blockChange(b.id,{notes:e.target.value})}/>
@@ -213,4 +223,114 @@ export default function WeekPlanner({ profile, data, setData }) {
       </form>
     </div>}
   </div>;
+}
+
+const repeatRounds=(n,...steps)=>Array.from({length:n},(_,i)=>steps.map(([s,name,hint])=>[s,name,hint,i+1,n])).flat();
+const easyBike=[300,"Vélo facile","Résistance légère, reste assis. Effort 2 sur 10."];
+const easyRow=[300,"Rameur facile","18 coups par minute. Pousse avec les jambes, puis buste et bras. Retour en sens inverse."];
+const finishBike=[300,"Vélo de récupération","Diminue progressivement la résistance."];
+const finishRow=[300,"Rameur de récupération","16 à 18 coups par minute, sans forcer."];
+const guided={
+ bikeBase:["Vélo","Endurance de fond",[easyBike,[1200,"Allure régulière","75 à 90 tours par minute. Tu dois pouvoir parler."],finishBike]],
+ bikeLegs:["Vélo","Endurance des jambes",[easyBike,...repeatRounds(4,[180,"Résistance soutenue","65 à 80 tours par minute. Effort 6 sur 10, bassin stable."],[120,"Pédalage facile","Allège la résistance."]),finishBike]],
+ bikeFast:["Vélo","Accélérations",[[480,"Vélo progressif","Monte doucement de 3 à 5 sur 10."],...repeatRounds(6,[10,"Accélère","Reste assis. Garde le contrôle."],[110,"Récupère à vélo","Relâche les jambes."]),finishBike]],
+ rowStart:["Rameur","Découverte",[[180,"Rame doucement","16 à 18 coups par minute, amplitude confortable."],...repeatRounds(3,[120,"Rame régulièrement","18 à 20 coups par minute. Jambes, buste, bras."],[60,"Retour facile","16 coups par minute."]),[180,"Retour au calme","Relâche les épaules."]]],
+ rowBase:["Rameur","Endurance",[easyRow,[900,"Rythme régulier","20 à 22 coups par minute. Effort 5 sur 10."],finishRow]],
+ rowPower:["Rameur","Puissance",[easyRow,...repeatRounds(5,[20,"Poussées puissantes","22 à 26 coups par minute. Pousse avec les jambes."],[100,"Rame doucement","16 à 18 coups par minute."]),finishRow]],
+ mix:["Circuit","Vélo, rameur et karaté",[easyBike,...repeatRounds(3,[120,"Vélo soutenu","Effort 6 sur 10."],[20,"Passe au rameur","Attends l’arrêt des pédales. Attache les pieds."],[120,"Rameur soutenu","Pousse régulièrement sans tirer avec le dos."],[20,"Descends du rameur","Détache les pieds, libère ton espace."],[20,"Position du cavalier","Genoux dans l’axe des pieds."],[40,"Transitions","Alterne les positions avant et cavalier sans précipitation."],[20,"Retour au vélo","Installe-toi sans te presser."]),[420,"Pédalage léger","Ralentis progressivement."]]]
+};
+const drills={
+ punch:["Bras rapides","Direct gauche puis droit, sans contact. Freine avant de tendre le coude.","Deux directs puis retour en garde."],
+ hips:["Hanches","Pivote doucement sur les avant-pieds. Genoux dans l’axe.","Deux rotations courtes du bassin, sans bloquer les pieds."],
+ stance:["Positions","Passe lentement de la garde au cavalier à faible profondeur.","Un déplacement vif, puis stabilise. Alterne les côtés."],
+ legs:["Jambes","Petits demi-squats sans charge, talons au sol.","Deux remontées rapides en demi-squat, sans saut."],
+ feet:["Jeu de jambes","Petits pas latéraux souples, sans croiser les pieds.","Un pas rapide à droite puis à gauche, arrêt stable."]
+};
+for(const [id,[title,prep,action]] of Object.entries(drills)){
+ guided[id]=["Explosivité",title,[[120,"Marche facile","Balance les bras et relâche les épaules."],[120,"Répétition lente",prep],[60,"Accélération progressive","Même geste à mi-vitesse. Reste relâché."],...repeatRounds(6,[8,title,action],[52,"Repos","Respire. Arrête si tu perds en précision."]),[60,"Marche lente","Relâche les épaules."]]];
+}
+const strength={
+ blades:["Omoplates",["Ouverture en W","Coudes près des côtes. Ouvre les avant-bras sans hausser les épaules."],["Glissés au mur","Avant-bras au mur, glisse vers le haut sans cambrer."],["Poussées scapulaires","Mains au mur, bras tendus. Éloigne le thorax du mur puis relâche doucement."]],
+ arms:["Bras",["Flexion gauche","Freine légèrement le poignet gauche avec la main droite pendant la flexion du coude."],["Flexion droite","Inverse les mains. Garde le coude près du corps."],["Pompes au mur","Fléchis les coudes puis repousse le mur. Corps aligné."]],
+ abs:["Abdominaux",["Respiration abdominale","Sur le dos, pieds posés, expire en contractant doucement le ventre. Respire librement."],["Bras alternés","Même position. Descends un bras derrière la tête sans creuser le dos, puis alterne."],["Glissés de talon","Glisse lentement un talon au sol puis ramène-le. Alterne sans bouger le bassin."]]
+};
+for(const [id,[name,...steps]] of Object.entries(strength)){
+ guided[id]=["Renforcement",name,[[120,"Mise en route",id==="abs"?"Allonge-toi, genoux pliés. Respire sans bloquer.":"Mobilise doucement épaules et coudes près d’un mur."],...repeatRounds(3,...steps.flatMap(([label,hint])=>[[35,label,hint],[25,"Repos","Relâche et prépare le geste suivant."]])),[60,"Retour au calme","Respire tranquillement."]]];
+}
+const lengthMin=id=>guided[id][2].reduce((n,s)=>n+s[0],0)/60;
+const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+function MorningTimer({block,close,complete}){
+ const [,name,steps]=guided[block.sessionId];
+ const dialog=React.useRef(null), audio=React.useRef(null), lock=React.useRef(null);
+ const [state,set]=useState({index:0,left:steps[0][0],running:false});
+ const [sound,toggle]=useState(true);
+ const {index,left,running}=state, step=steps[index];
+ function mute(){window.speechSynthesis?.cancel()}
+ function cue(text,short=false){
+  if(!sound)return;
+  try{
+   const a=audio.current;
+   if(a){const osc=a.createOscillator(),gain=a.createGain();osc.frequency.value=short?540:890;
+   osc.connect(gain);gain.connect(a.destination);gain.gain.value=.09;gain.gain.exponentialRampToValueAtTime(.001,a.currentTime+.13);osc.start();osc.stop(a.currentTime+.15)}
+  }catch{}
+  if(text&&window.speechSynthesis){try{mute();const u=new SpeechSynthesisUtterance(text);u.lang="fr-CA";window.speechSynthesis.speak(u)}catch{}}
+ }
+ function unlock(){
+  try{audio.current??=new (window.AudioContext||window.webkitAudioContext)();audio.current.resume().catch(()=>{})}catch{}
+ }
+ function start(){
+  if(running){mute();set({...state,running:false});return}
+  unlock();cue(left===step[0]?step[1]+". "+step[2]:"Reprise. "+step[1]);
+  set({...state,running:true,end:Date.now()+left*1000})
+ }
+ React.useEffect(()=>{
+  const el=dialog.current;el.showModal()
+  return ()=>{el.close();mute();audio.current?.close().catch(()=>{})}
+ },[])
+ React.useEffect(()=>{
+  if(!running)return;
+  let live=true,previous=left;
+  navigator.wakeLock?.request("screen").then(l=>{if(live)lock.current=l;else l.release()}).catch(()=>{})
+  function hide(){if(document.hidden){mute();set(p=>({...p,running:false}))}}
+  document.addEventListener("visibilitychange",hide)
+  const timer=setInterval(()=>{
+   if(!live)return
+   const seconds=Math.max(0,Math.ceil((state.end-Date.now())/1000))
+   if(seconds===previous)return
+   previous=seconds
+   if(seconds>0){if(seconds<=3)cue(null,true);set(p=>({...p,left:seconds}));return}
+   clearInterval(timer)
+   const next=steps[index+1]
+   if(!next){cue("Séance terminée");set({index:index+1,running:false,left:0});complete();return}
+   cue(next[1]+". "+next[2]);set({index:index+1,left:next[0],running:true,end:Date.now()+next[0]*1000})
+  },150)
+  return ()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",hide);lock.current?.release().catch(()=>{});lock.current=null}
+ },[running,index,state.end,sound])
+ return <dialog ref={dialog} onCancel={close} onClick={e=>e.stopPropagation()} style={{width:"min(92vw,460px)",maxHeight:"90dvh",border:0,borderRadius:22,padding:22,color:"#f4fff5",background:"#122e2b",margin:"auto",textAlign:"center"}} aria-label={name}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><strong>{name}</strong><button type="button" onClick={close}>{step?"Quitter":"Fermer"}</button></div>
+ {step?<><progress value={index+1-left/step[0]} max={steps.length} style={{width:"100%",accentColor:"#bdf453",margin:"18px 0"}}/>
+ <div>{index+1} / {steps.length} {step[3]&&" · Tour "+step[3]+" / "+step[4]}</div>
+ <h2 style={{color:"white",justifyContent:"center"}}>{step[1]}</h2>
+ <div style={{fontSize:"clamp(52px,15vw,84px)",fontWeight:800,color:"#c0f55e",fontVariantNumeric:"tabular-nums"}}>{mmss(left)}</div>
+ <p style={{color:"white"}}>{step[2]}</p>
+ <button type="button" style={{background:"#c0f55e",color:"#132b20",width:"100%",minHeight:52,justifyContent:"center"}} onClick={start}>{running?"Pause":index||left!==step[0]?"Reprendre":"Démarrer"}</button>
+ <p style={{color:"white"}}>Ensuite · {steps[index+1]?.[1]||"Fin"}</p>
+ <button type="button" aria-pressed={sound} onClick={()=>{mute();unlock();toggle(!sound)}}>{sound?"Son activé":"Son coupé"}</button>
+ {!running&&sound&&<button type="button" onClick={()=>{unlock();cue("Prêt pour la séance")}}>Tester le son</button>}
+ <div style={{marginTop:12,fontSize:14}}>Garde l’écran ouvert. La séance se met en pause en arrière-plan.</div>
+ </>:<h2 style={{color:"white"}}>Séance terminée ✓</h2>}
+ </dialog>
+}
+function MorningPicker({add}){
+ const [group,choose]=useState("Vélo")
+ return <details style={{padding:12,borderRadius:16,background:"#eaf3ef",color:"#163733"}}>
+ <summary style={{cursor:"pointer",fontWeight:750}}>＋ Séances guidées · 15</summary>
+ <div style={{display:"flex",flexWrap:"wrap",gap:5,margin:"12px 0"}}>{[...new Set(Object.values(guided).map(x=>x[0]))].map(g=><button key={g} type="button" aria-pressed={g===group} style={{background:g===group?"#164e42":"white",color:g===group?"white":"#164e42"}} onClick={()=>choose(g)}>{g}</button>)}</div>
+ {Object.entries(guided).filter(([,g])=>g[0]===group).map(([id,[,name,steps]])=><div key={id} style={{display:"flex",gap:6,alignItems:"center",borderTop:"1px solid #cadbd4",padding:"10px 0"}}>
+ <details style={{flex:1}}><summary style={{cursor:"pointer"}}>{name} · {lengthMin(id)} min</summary>
+ {steps.filter(s=>!s[3]||s[3]===1).map((s,i)=><div key={i} style={{fontSize:14,paddingTop:5}}>{s[4]?s[4]+" × ":""}{mmss(s[0])} · {s[1]}</div>)}</details>
+ <button type="button" aria-label={"Ajouter "+name} onClick={()=>add({id:uid(),sessionId:id,type:group+" · "+name,duration:lengthMin(id),done:false,notes:""})}><Plus size={18}/> Ajouter</button></div>)}
+ <small>Commence sans douleur. Arrête si une douleur apparaît. Réserve les efforts rapides à une reprise bien tolérée.</small>
+ </details>
 }
