@@ -1,3 +1,4 @@
+import AppleHealthLink from "./karatelife/AppleHealthLink.jsx";
 import React, { useEffect, useMemo, useState, Suspense } from "react";
 import {
   LayoutDashboard, CalendarDays, BookOpen, Trophy, Brain, HeartPulse, Users,
@@ -510,6 +511,7 @@ export default function KarateLife() {
           <button className="kl-profile-pill" type="button" onClick={()=>navigate("family")}><span>{activeProfile.nom?.charAt(0)}</span><strong>{activeProfile.nom}</strong><ChevronDown size={14}/></button></div>
       </header>
       <main className="kl-content" id="contenu">
+        <AppleHealthLink key={activeProfile.id} profile={activeProfile} setData={setData} tab={tab} plans={data.morningPlans}/>
         {tab==="dashboard"&&<HomeV2 ctx={ctx}/>}
         {tab==="studio"&&<StudioHub key={activeProfile.id} ctx={ctx}/>}
         {tab==="planning"&&<WeekPlanner key={activeProfile.id} profile={activeProfile} data={data} setData={setData}/>}

@@ -89,7 +89,7 @@ export default function HomeV2({ctx}){
   const weights=checkins.filter(c=>c.weight!==""&&c.weight!=null&&!isNaN(Number(c.weight)));
   const latestWeight=weights[0],previousWeight=weights[1];
   const delta=(latestWeight&&previousWeight)?Number(latestWeight.weight)-Number(previousWeight.weight):null;
-  const recentSleep=checkins.filter(c=>c.date>=pastDays(7)[0]&&c.date<=now);
+  const recentSleep=pastDays(7).map(date=>({sleep:Number(data.morningPlans?.[date]?.appleSleep?.minutes)/60||Number(checkins.find(c=>c.date===date)?.sleep)})).filter(c=>c.sleep>0);
   const sleep=recentSleep.length?recentSleep.reduce((n,c)=>n+Number(c.sleep||0),0)/recentSleep.length:null;
   const energy=checkins[0]?Number(checkins[0].energy):null;
   const formScore=readiness(checkins[0]);
@@ -127,7 +127,7 @@ export default function HomeV2({ctx}){
         <button onClick={()=>navigate("competition")}><Trophy/><span>{nearest?.name||"WKC Orlando 2027"}<small>{nearest?shortDate(nearest.date):shortDate(WORLD_START)}</small></span><ChevronRight/></button>
       </section>
       <h2>Mon suivi</h2>
-      <section className="kp-list">{[[Moon,"Sommeil","health",checkins[0]?.sleep?numberLabel(checkins[0].sleep)+" h · "+shortDate(checkins[0].date):"Santé et récupération"],[Activity,"Journal","training",recent[0]?.title||"Mes entraînements"],[BookOpen,"Techniques","technique","Katas et armes"],[Target,"Objectifs","goals","Mes priorités"],[Users,"Famille","family","Changer de profil"]].map(([Icon,label,id,detail])=><button key={id} onClick={()=>navigate(id)}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight/></button>)}</section>
+      <section className="kp-list">{[[Moon,"Sommeil","health","Santé et récupération"],[Activity,"Journal","training",recent[0]?.title||"Mes entraînements"],[BookOpen,"Techniques","technique","Katas et armes"],[Target,"Objectifs","goals","Mes priorités"],[Users,"Famille","family","Changer de profil"]].map(([Icon,label,id,detail])=><button key={id} onClick={()=>navigate(id)}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight/></button>)}</section>
     </div>
   }
   return <div className="kl2-home">
