@@ -2,20 +2,24 @@ import React, { useEffect, useState } from "react";
 import { Link2, Copy, RefreshCw, ShieldCheck } from "lucide-react";
 import { db, supabaseUrl, publishableKey } from "../Cloud.jsx";
 
-export default function AppleHealthLink({ profile, setData }) {
+export default function AppleHealthLink({ profile, setData, tab, plans }) {
   const [status,setStatus]=useState("Vérification de la connexion…");
   const [connected,setConnected]=useState(false);
   const [token,setToken]=useState("");
   const [busy,setBusy]=useState(false);
   const [expanded,setExpanded]=useState(false);
-  async function fetchNights(isCurrent=()=>true) {
+  const [checked,stamp]=useState("");
+  const live=React.useRef(false);
+  useEffect(()=>{live.current=true;return()=>{live.current=false}},[]);
+  async function fetchNights(isCurrent=()=>live.current) {
     if(!db || !localStorage.getItem("kloud-on")) {setConnected(false);setStatus("Connecte ton compte dans Réglages & sauvegarde.");return;}
     const {data:{session}}=await db.auth.getSession();
     if(!session || session.user.id!==localStorage.getItem("kloud-on")) {setConnected(false);setStatus("Connexion Supabase requise.");return;}
     const {data,error}=await db.from("kl_apple_sleep").select("sleep_date,minutes,phases,updated_at")
       .eq("owner",session.user.id).eq("profile",profile.id).order("sleep_date",{ascending:false}).limit(1000);
     if(error){setConnected(false);setStatus("Liaison indisponible : "+error.message);return;}
-    if(!isCurrent()) return;
+    if(!isCurrent()||session.user.id!==localStorage.getItem("kloud-on")) return;
+    stamp(new Date().toLocaleString("fr-CA",{dateStyle:"short",timeStyle:"short"}));
     setConnected(true);
     if(!data.length){setStatus("Aucune nuit reçue pour ce profil.");return;}
     setData(prev=>{
@@ -40,10 +44,16 @@ export default function AppleHealthLink({ profile, setData }) {
   useEffect(()=>{
     let active=true;
     async function refresh(){if(active&&!document.hidden)try{await fetchNights(()=>active);}catch(e){if(active)setStatus("Lecture impossible : "+e.message);}}
+    window.addEventListener("online",refresh);
+    window.addEventListener("pageshow",refresh);
+    window.addEventListener("kloud-change",onLogin);
+    let owner=localStorage.getItem("kloud-on");
+    function onLogin(){const next=localStorage.getItem("kloud-on");if(owner!==next){owner=next;refresh()}}
     refresh(); const timer=setInterval(refresh,300000);
     document.addEventListener("visibilitychange",refresh);
-    return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
+    return ()=>{active=false;window.removeEventListener("online",refresh);window.removeEventListener("pageshow",refresh);window.removeEventListener("kloud-change",onLogin);clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
   },[profile.id]);
+  useEffect(()=>{if(tab!=="planning"){setToken("");setExpanded(false)}},[tab]);
   async function pair(){
     if(!db)return;
     if(token && !window.confirm("Créer un nouveau jeton invalidera le précédent. Continuer ?"))return;
@@ -68,6 +78,21 @@ export default function AppleHealthLink({ profile, setData }) {
     catch{setStatus("Copie manuellement la valeur affichée.");}
   }
   const endpoint=supabaseUrl.replace(/[/]$/,"")+"/rest/v1/rpc/kl_receive_sleep";
+  if(tab!=="planning"){
+    if(!["dashboard","health"].includes(tab))return null;
+    const today=new Date().toLocaleDateString("sv-SE");
+    const date=Object.keys(plans||{}).filter(d=>d<=today&&plans[d]?.appleSleep?.minutes>0).sort().pop();
+    const night=plans?.[date]?.appleSleep;
+    const ok=status.startsWith("Dernière nuit reçue")&&status.endsWith(today);
+    const error=/impossible|indisponible|requise|Connecte/.test(status);
+    return <section style={{background:"white",borderRadius:18,padding:16,marginBottom:14,display:"flex",gap:10,alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"}}>
+      <div><strong>Sommeil · Apple Santé</strong>
+      {night&&<div>{Math.floor(night.minutes/60)} h {String(night.minutes%60).padStart(2,"0")}{night.sleepStart&&night.sleepEnd?" · "+night.sleepStart+" – "+night.sleepEnd:""} · {date}</div>}
+      <div role="status" style={{fontSize:13,color:error?"#ab2828":ok?"#176547":"#875000"}}>● {ok?"Nuit du jour reçue":status.startsWith("Dernière nuit")?"En attente de la nuit du jour":status}</div>
+      {checked&&<small>Dernière vérification réussie · {checked}</small>}</div>
+      <button type="button" className="kl-btn kl-btn-outline" onClick={()=>fetchNights().catch(e=>setStatus("Lecture impossible · "+e.message))}><RefreshCw size={16}/> Actualiser</button>
+    </section>
+  }
   return <section className="kl-week-import">
     <h2><Link2 size={20}/> Liaison Apple Santé</h2>
     <p role="status">{status}</p>
