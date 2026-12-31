@@ -256,6 +256,36 @@ const strength={
 for(const [id,[name,...steps]] of Object.entries(strength)){
  guided[id]=["Renforcement",name,[[120,"Mise en route",id==="abs"?"Allonge-toi, genoux pliés. Respire sans bloquer.":"Mobilise doucement épaules et coudes près d’un mur."],...repeatRounds(3,...steps.flatMap(([label,hint])=>[[35,label,hint],[25,"Repos","Relâche et prépare le geste suivant."]])),[60,"Retour au calme","Respire tranquillement."]]];
 }
+// Séance technique de kata : 15 minutes, récupération incluse.
+guided.kataKime=["Explosivité","Kata — Explosivité et kime",[
+ [120,"Relâchement et préparation","Mobilise doucement les épaules, coudes et poignets; gestes lents sans douleur. Cette séance suit ton échauffement habituel."],
+ [30,"Coups isolés — arrêt net","Alterne les bras : trois coups par côté, espace-les. Accélère, freine avant le verrouillage du coude, puis relâche.",1,3],
+ [30,"Repos","Respire, relâche les épaules et vérifie ta précision.",1,3],
+ [30,"Coups isolés — arrêt net","Alterne les bras : trois coups par côté, espace-les. Accélère, freine avant le verrouillage du coude, puis relâche.",2,3],
+ [30,"Repos","Respire, relâche les épaules et vérifie ta précision.",2,3],
+ [30,"Coups isolés — arrêt net","Alterne les bras : trois coups par côté, espace-les. Accélère, freine avant le verrouillage du coude, puis relâche.",3,3],
+ [30,"Repos","Respire, relâche les épaules et vérifie ta précision.",3,3],
+ [25,"Hikite — coordination","Alterne les bras. Synchronise le retour du poing vers la hanche et l’avancée de l’autre, sans te frapper les côtes.",1,2],
+ [35,"Repos","Relâche tes bras. Privilégie la netteté, pas le bruit.",1,2],
+ [25,"Hikite — coordination","Alterne les bras. Synchronise le retour du poing vers la hanche et l’avancée de l’autre, sans te frapper les côtes.",2,2],
+ [35,"Repos","Relâche tes bras. Privilégie la netteté, pas le bruit.",2,2],
+ [25,"Hanches — transfert","Sans douleur, pivote progressivement, mains aux hanches puis ajoute un coup contrôlé de chaque côté. Genoux dans l’axe.",1,2],
+ [35,"Repos","Reviens à une position confortable. Ne force pas une rotation douloureuse.",1,2],
+ [25,"Hanches — transfert","Sans douleur, pivote progressivement, mains aux hanches puis ajoute un coup contrôlé de chaque côté. Genoux dans l’axe.",2,2],
+ [35,"Repos","Reviens à une position confortable. Ne force pas une rotation douloureuse.",2,2],
+ [20,"Horse stance — ancrage","Position du cavalier confortable. Quatre techniques espacées, bassin stable, genoux dans l’axe. Si douleur, reste debout."],
+ [40,"Repos","Relâche les jambes et les épaules."],
+ [20,"Transitions — arrêt stable","Change de position avec contrôle, puis immobilise-toi deux secondes. Ne descends pas au-delà de ta mobilité."],
+ [40,"Repos","Respire. Ne poursuis pas si tu ressens une douleur."],
+ [20,"Transitions et technique","Répète deux ou trois transitions, termine le geste et stabilise les appuis. Pas de rebond ni de blocage articulaire."],
+ [40,"Repos","Relâche les bras et prépare un fragment de ton kata."],
+ [30,"Fragment de kata — précision","Choisis trois à cinq techniques. Enchaîne à environ 25 à 50 pour cent de vitesse, sans douleur."],
+ [30,"Repos et préparation","Vérifie tes appuis et tes fins de mouvement."],
+ [30,"Fragment de kata — coordination","Reprends le même fragment à environ 75 pour cent, si indolore. Synchronise les bras, hanches et appuis."],
+ [30,"Repos","Relâche et prépare la dernière répétition."],
+ [30,"Fragment de kata — kime","Exécute à vitesse maîtrisée, proche de la compétition seulement si indolore. Freine nettement sans verrouiller."],
+ [30,"Fin de séance","Respire et relâche. Note ta netteté, ta stabilité et ton aisance; ne recherche pas le bruit."]
+]];
 const lengthMin=id=>guided[id][2].reduce((n,s)=>n+s[0],0)/60;
 const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 
@@ -324,7 +354,7 @@ function MorningTimer({block,close,complete}){
 function MorningPicker({add}){
  const [group,choose]=useState("Vélo")
  return <details style={{padding:12,borderRadius:16,background:"#eaf3ef",color:"#163733"}}>
- <summary style={{cursor:"pointer",fontWeight:750}}>＋ Séances guidées · 15</summary>
+ <summary style={{cursor:"pointer",fontWeight:750}}>＋ Séances guidées · {Object.keys(guided).length}</summary>
  <div style={{display:"flex",flexWrap:"wrap",gap:5,margin:"12px 0"}}>{[...new Set(Object.values(guided).map(x=>x[0]))].map(g=><button key={g} type="button" aria-pressed={g===group} style={{background:g===group?"#164e42":"white",color:g===group?"white":"#164e42"}} onClick={()=>choose(g)}>{g}</button>)}</div>
  {Object.entries(guided).filter(([,g])=>g[0]===group).map(([id,[,name,steps]])=><div key={id} style={{display:"flex",gap:6,alignItems:"center",borderTop:"1px solid #cadbd4",padding:"10px 0"}}>
  <details style={{flex:1}}><summary style={{cursor:"pointer"}}>{name} · {lengthMin(id)} min</summary>
