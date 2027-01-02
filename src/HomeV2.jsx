@@ -117,7 +117,7 @@ export default function HomeV2({ctx}){
           <div><span>Cette semaine</span><strong>{hoursLabel(stats.weekMinutes)}</strong><small>{count} séance{count===1?"":"s"} sur {target}</small></div>
           <div className="kp-ring" style={{"--done":Math.min(100,count/target*100)+"%"}}><span><Activity size={30}/></span></div>
         </button>
-        <button onClick={()=>navigate("studio")}><Play size={18} fill="currentColor"/> Ouvrir le Studio</button>
+        <button onClick={()=>navigate("studio")}><Play size={18} fill="currentColor"/> Studio vidéo</button>
       </section>
       <div className="kp-shortcuts">{[[Plus,"Séance",()=>open("session")],[HeartPulse,"Bilan",()=>open("checkin")],[Video,"Vidéos",()=>navigate("studio")],[Trophy,"Compétitions",()=>navigate("competition")]].map(([Icon,label,action])=>
         <button key={label} onClick={action}><span><Icon size={22}/></span>{label}</button>)}</div>
@@ -127,7 +127,7 @@ export default function HomeV2({ctx}){
         <button onClick={()=>navigate("competition")}><Trophy/><span>{nearest?.name||"WKC Orlando 2027"}<small>{nearest?shortDate(nearest.date):shortDate(WORLD_START)}</small></span><ChevronRight/></button>
       </section>
       <h2>Mon suivi</h2>
-      <section className="kp-list">{[[Moon,"Sommeil","health","Santé et récupération"],[Activity,"Journal","training",recent[0]?.title||"Mes entraînements"],[BookOpen,"Techniques","technique","Katas et armes"],[Target,"Objectifs","goals","Mes priorités"],[Users,"Famille","family","Changer de profil"]].map(([Icon,label,id,detail])=><button key={id} onClick={()=>navigate(id)}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight/></button>)}</section>
+      <section className="kp-list">{[[Moon,"Sommeil","planning","Planning et Apple Santé"],[Activity,"Journal","training",recent[0]?.title||"Mes entraînements"],[BookOpen,"Techniques","technique","Katas et armes"],[Target,"Objectifs","goals","Mes priorités"],[Users,"Famille","family","Changer de profil"]].map(([Icon,label,id,detail])=><button key={id} onClick={()=>navigate(id)}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight/></button>)}</section>
     </div>
   }
   return <div className="kl2-home">
