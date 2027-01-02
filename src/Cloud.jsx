@@ -4,7 +4,7 @@ import {merge,same} from './syncMerge'
 // Public browser configuration. Access is enforced by Supabase Auth and RLS.
 const url=import.meta.env.VITE_KARATE_SUPABASE_URL||'https://qsodrxonegixnughkfas.supabase.co'
 const key=import.meta.env.VITE_KARATE_SUPABASE_PUBLISHABLE_KEY||'sb_publishable_saKWQ3tZn9iagq3RMBphuw_vvNOZ8FW'
-const db=url&&key?createClient(url,key,{auth:{storageKey:'kloud-session',detectSessionInUrl:false}}):null
+export const db=url&&key?createClient(url,key,{auth:{storageKey:'kloud-session',detectSessionInUrl:false}}):null
 const allowed=k=>/^(karate_|kl_|karate-history$|karate-progress$|options3$|dojoPlans1$)/.test(k)&&k!=='karate_life_active_profile'
 function collect(){
  const out=Object.create(null)
