@@ -39,7 +39,12 @@ struct WebView: UIViewRepresentable {
 }
 
 @MainActor final class PhotosBridge: NSObject, ObservableObject, WKNavigationDelegate, PHPhotoLibraryChangeObserver {
-    let web = WKWebView()
+    let web: WKWebView = {
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = .audio
+        return WKWebView(frame: .zero, configuration: config)
+    }()
     private let site = URL(string:"https://karate-dashboard.netlify.app/")!
     @Published var message = "Album Entraînement"
     @Published var enabled = UserDefaults.standard.string(forKey:"owner") != nil
@@ -107,7 +112,7 @@ struct WebView: UIViewRepresentable {
         for i in 0..<videos.count {
             let asset=videos.object(at:i)
             let key=SHA256.hash(data:Data(asset.localIdentifier.utf8)).map{String(format:"%02x",$0)}.joined()
-            func send(_ op:String,_ value:String="",_ mime:String="") async throws -> Any? {
+            @MainActor func send(_ op:String,_ value:String="",_ mime:String="") async throws -> Any? {
                 guard revision==generation,owner==id,UIApplication.shared.applicationState == .active,web.url?.host==site.host else {throw CancellationError()}
                 return try await web.callAsyncJavaScript("return await window.klPhotos(owner,op,asset,value,mime)",arguments:["owner":id,"op":op,"asset":key,"value":value,"mime":mime],in:nil,contentWorld:.page)
             }
