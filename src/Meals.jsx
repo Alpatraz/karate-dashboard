@@ -1,3 +1,4 @@
+import {db} from './Cloud.jsx'
 import React,{useState,useRef} from 'react'
 import {Camera,ChevronLeft,ChevronRight,Trash2} from 'lucide-react'
 
@@ -21,6 +22,30 @@ const total=a=>a.reduce((s,i)=>s+kcal(i),0)
 const types=['Déjeuner','Dîner','Souper','Collation']
 export default function Meals({data,setData}){
  const [date,D]=useState(day(new Date())),[draft,F]=useState(null),[options,O]=useState([]),[status,S]=useState('')
+ const plate=useRef()
+ async function analyze(e){
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file||!window.confirm("Envoyer cette photo réduite à OpenAI via Netlify pour estimer les portions ? Chaque analyse utilise des crédits Netlify. Seules les valeurs validées seront enregistrées dans le journal."))return
+ reset()
+ const n=seq.current,url=URL.createObjectURL(file)
+ S('Identification des aliments et estimation des portions…')
+ try{
+ const {data:{session}}=await db.auth.getSession()
+ if(!session){if(n===seq.current)S('Connecte-toi à la synchronisation de Karaté Life.');return}
+ const img=new Image();img.src=url;await img.decode()
+ const c=document.createElement('canvas'),scale=Math.min(1,1152/Math.max(img.naturalWidth,img.naturalHeight))
+ c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale)
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+ if(n!==seq.current)return
+ const res=await fetch('/.netlify/functions/plate',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'text/plain'},body:c.toDataURL('image/jpeg',.82)})
+ const {items}=await res.json()
+ if(n!==seq.current)return
+ if(!res.ok){S(({401:'Reconnecte-toi à Karaté Life.',403:'Synchronise ton profil avant de lancer une analyse.',422:'Aucun aliment reconnu. Photographie toute l’assiette en pleine lumière.',429:'Limite atteinte. Réessaie plus tard.',503:'Service IA à activer sur Netlify.'})[res.status]||'Analyse indisponible. Réessaie ou utilise le mode local.');return}
+ start(items);S('Estimation visuelle · Vérifie les portions, les sauces et les matières grasses.')
+ }catch{if(n===seq.current)S('Analyse impossible. Vérifie la photo et ta connexion.')}
+ finally{URL.revokeObjectURL(url)}
+ }
  const photo=useRef(),seq=useRef(0)
  const list=(data.meals||[]).filter(m=>m.date===date)
  function reset(){seq.current++;F(null);O([]);S('')}
@@ -59,15 +84,20 @@ export default function Meals({data,setData}){
 `}</style>
  <article className="summary"><div className="rowfood"><button aria-label="Veille" onClick={()=>move(-1)}><ChevronLeft color="#123"/></button><input aria-label="Jour" style={{color:'#132'}} type="date" value={date} onChange={e=>{if(e.target.value){D(e.target.value);reset()}}}/><button aria-label="Lendemain" onClick={()=>move(1)}><ChevronRight color="#123"/></button></div>
  Énergie enregistrée <b>{list.reduce((s,m)=>s+total(m.items),0)} kcal</b>{list.length} repas et collations</article>
- {!draft&&!status&&<article><input hidden ref={photo} type="file" accept="image/*" onChange={scan}/>
- <button className="primary" onClick={()=>photo.current.click()}><Camera size={20}/> Photographier ou choisir un repas</button>
- <small>Photo traitée sur cet appareil. Premier téléchargement volumineux, Wi-Fi conseillé. Estimation basée sur un plat et une portion standard.</small>
+ {!draft&&!status&&<article>
+ <input hidden ref={plate} type="file" accept="image/*" onChange={analyze}/>
+ <button className="primary" onClick={()=>plate.current.click()}><Camera size={20}/> Analyser mon assiette</button>
+ <small>Une photo pour tous les aliments visibles, les grammes et les calories. Cadre toute l’assiette avec une fourchette comme repère. Analyse en ligne avec ton accord.</small>
+ <input hidden ref={photo} type="file" accept="image/*" onChange={scan}/>
+ <button onClick={()=>photo.current.click()}><Camera size={20}/> Mode local · un plat</button>
+ <small>Mode local uniquement · Photo traitée sur cet appareil. Premier téléchargement volumineux, Wi-Fi conseillé. Estimation basée sur un plat et une portion standard.</small>
  <button onClick={()=>start([item()])}>Ajouter à la main</button></article>}
  {status&&<div role="status">{status} {!draft&&<button onClick={reset}>Annuler</button>}</div>}
  {draft?<article><select aria-label="Repas" value={draft.type} onChange={e=>F({...draft,type:e.target.value})}>{types.map(t=><option key={t}>{t}</option>)}</select>
  {!!options.length&&<div className="rowfood">{options.map(f=><button key={f[0]} onClick={()=>change(0,item(f))}>{f[0]}</button>)}</div>}
+ <strong>≈ {total(draft.items)} kcal · {draft.items.length} aliment(s)</strong>
  {draft.items.map((i,j)=><div key={j} className="linefood">
- <select aria-label="Aliment" value={foods.findIndex(f=>f[0]===i.name)} onChange={e=>change(j,item(foods[e.target.value]))}><option value="-1">Aliment personnalisé</option>{foods.map((f,k)=><option key={k} value={k}>{f[0]}</option>)}</select>
+ <details><summary style={{cursor:'pointer'}}>{i.name||'Choisir un aliment'} · {i.grams} g · {kcal(i)} kcal</summary><select aria-label="Aliment" value={foods.findIndex(f=>f[0]===i.name)} onChange={e=>change(j,item(foods[e.target.value]))}><option value="-1">Aliment personnalisé</option>{foods.map((f,k)=><option key={k} value={k}>{f[0]}</option>)}</select></details>
  <input aria-label="Nom" placeholder="Nom du plat" value={i.name} onChange={e=>change(j,{name:e.target.value})}/>
  <div className="rowfood">{[['grams','Portion (g)'],['rate','kcal / 100 g']].map(([k,l])=><label key={k}>{l}<input type="number" inputMode="decimal" min="0" value={i[k]} onChange={e=>change(j,{[k]:e.target.value})}/></label>)}<strong>{kcal(i)} kcal</strong>
  {draft.items.length>1&&<button aria-label="Retirer" onClick={()=>{O([]);F({...draft,items:draft.items.filter((_,k)=>j!==k)})}}><Trash2 size={18}/></button>}</div></div>)}
