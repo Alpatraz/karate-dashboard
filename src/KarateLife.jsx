@@ -1,3 +1,5 @@
+import AlbumBridge from './AlbumBridge.jsx'
+import {ClipWorker} from './TrainingVideo.jsx'
 import Coach,{Guide} from './Coach.jsx'
 const sportViews=[["coach","Programmes"],["studio","Vidéos"],["technique","Fiches"],["training","Journal"]]
 const viewGroups=[sportViews,[["wellness","Bilan"],["health","Blessures"]],[["analytics","Statistiques"],["goals","Objectifs"]]]
@@ -529,6 +531,7 @@ export default function KarateLife() {
         {viewGroups.filter(g=>g.some(([v])=>v===tab)).map(g=><div className="sportKL" key={g[0][0]}>{g.map(([v,label])=><button key={v} aria-pressed={tab===v} onClick={()=>navigate(v)}>{label}</button>)}</div>)}
         {tab==="coach"&&<Coach key={activeProfile.id} ctx={ctx}/>}
         {tab==="guide"&&<Guide/>}
+        <AlbumBridge profile={activeProfile}/><ClipWorker profile={activeProfile.id} paused={false}/>
         <AppleHealthLink key={activeProfile.id} profile={activeProfile} setData={setData} tab={tab} plans={data.morningPlans}/>
         {tab==="meals"&&<Meals key={activeProfile.id} data={data} setData={setData}/>}
         {tab==="dashboard"&&<HomeV2 ctx={ctx}/>}
