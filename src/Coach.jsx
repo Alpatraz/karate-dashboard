@@ -1,3 +1,5 @@
+import {cycleState,sleepState} from './cycle.js'
+import PoseCard from './PoseCard.jsx'
 import {isoDate} from './karatelife/core.js'
 import React,{useState,useEffect} from 'react'
 const programs=[
@@ -35,6 +37,8 @@ export function Guide(){
  return <article className="coachKL"><h2>Mode d’emploi</h2>{[
  ['Commencer','Vérifie le profil actif. Dans Accueil, Bilan sert à noter ta forme. Séance sert à consigner une activité déjà faite.'],
  ['Préparer ta semaine','Plus → Planning 7 jours. Alterne tes cours et tes séances physiques. Garde une journée légère après une séance exigeante.'],
+ ['Cycles et sommeil','Choisis 4, 8 ou 12 semaines. Enregistre tes séances sur deux jours distincts pour progresser. Le temps de travail varie de 20 à 40 secondes. Apple Santé du jour est prioritaire, puis le bilan manuel. Les seuils de 6 et 7 heures sont des réglages sportifs indicatifs.'],
+ ['Analyse de kata','Dans Vidéos, touche Lire sur une vidéo personnelle, puis Analyser le kata. Filme une seule personne en entier, caméra fixe. Les angles projetés dépendent du point de vue.'],
  ['Séance du jour','Depuis Accueil, choisis Commencer ma séance du jour. Vérifie fatigue, douleur et zone, puis sélectionne ton temps et ta priorité. Le programme peut être raccourci ou remplacé par du repos. Les exercices tournent après enregistrement.'],
  ['Faire une séance','S’entraîner → Programmes. Choisis un circuit, lis les consignes et échauffe-toi. Le minuteur alterne effort et repos. Garde cet écran ouvert. Si tu quittes la vue, le minuteur est réinitialisé.'],
  ['T’étirer','Après une activité légère ou le dojo, choisis un programme Étirements. Le minuteur indique chaque côté. Reste dans une amplitude confortable, sans rebond.'],
@@ -52,7 +56,7 @@ function zoneOf(label){
  const high=/bras|épaule|poignet|coude|main|biceps|triceps/.test(s)
  return low===high?'Autre ou plusieurs zones':low?'Bas du corps':'Haut du corps'
 }
-function dailyPlan(minutes,fatigue,pain,zone,goal,offset){
+function dailyPlan(minutes,fatigue,pain,zone,goal,offset,cycle={work:35,level:0}){
  if(pain>=4||fatigue>=9||zone==='Autre ou plusieurs zones'||(pain>0&&zone==='Aucune'))return null
  const seated=zone==='Bas du corps',legs=zone==='Haut du corps',light=fatigue>=5||pain>0||seated||legs
  const easy=fatigue>=7
@@ -65,28 +69,35 @@ function dailyPlan(minutes,fatigue,pain,zone,goal,offset){
  const lower=[...programs[0][3],['Transfert en zenkutsu','Fente courte et haute, déplace doucement le poids vers le pied avant et reviens. Change de côté à mi-temps.'],['Préparation du mae geri','Près d’un mur, monte un genou à faible hauteur et repose-le en contrôle. Alterne sans lancer le pied.']]
  const stretches=[...programs[2][3].slice(0,2),['Adducteurs en appui','Pieds un peu écartés, fléchis doucement la jambe opposée au côté indiqué. Garde le pied du côté étiré au sol, sans forcer.'],['Fléchisseurs de hanche','Pied du côté indiqué en arrière, pas court. Redresse le buste et ramène doucement le bassin sous toi.']]
  const arms=programs[2][3].slice(2).map(([a,b])=>[a,'Assis, dos soutenu. '+b])
- const power=seated?upper:legs?lower:lower.concat(programs[1][3])
- const flex=seated?arms:legs?stretches:stretches.concat(arms)
+ const hips=goal==='Hanches et adducteurs',kick=goal==='Souplesse des coups de pied'
+ const target=!seated&&!easy&&(hips||kick)
+ const technical=[
+ ['Chambre latérale','À côté d’un support stable, lève le genou bas vers le côté, repose le pied lentement. Alterne sans incliner le buste.'],
+ ['Retour du mae geri','Genou bas, déplie légèrement la jambe sans verrouiller, replie puis repose. Alterne sans élan.'],
+ ['Ouverture de hanche','Lève légèrement un genou, ouvre de quelques degrés puis referme. Alterne avec un appui stable.']]
+ const advanced=cycle.level===2?[lower[3],lower[4],technical[1]]:cycle.level===1?[lower[4],lower[3],lower[5]]:[]
+ const power=target&&kick?[lower[5],technical[0],technical[2],technical[1]]:seated?upper:advanced.concat(legs?lower:lower.concat(programs[1][3]))
+ const flex=target&&hips?[stretches[2],stretches[3],['Papillon assis','Assis, plantes des pieds rapprochées et dos droit. Laisse les deux genoux descendre librement, sans les pousser.'],stretches[1]]:target&&kick?[stretches[1],stretches[3],stretches[2],stretches[0]]:seated?arms:legs?stretches:stretches.concat(arms)
  const warm=seated?['Assis, dos soutenu, ouvre et ferme les mains puis mobilise les poignets.','Plie et déplie doucement les coudes, épaules basses.','Dessine de petits cercles avec les épaules, bras relâchés.']:['Marche tranquillement sur place, bras relâchés.','Alterne talons et pointes en gardant ton équilibre.','Fais de petits pas latéraux sans croiser les pieds.']
  const flow=[]
  const add=(a,b,n,phase)=>flow.push([a,b,n,phase])
  for(let i=0;i<5;i++)add('Échauffement',warm[i%3],60,'Mise en route')
  if(duration%2===0)add('Échauffement',warm[2],60,'Mise en route')
  const blocks=Math.floor((duration-5)/2)
- const mobility=easy||goal==='Étirements'?blocks:goal==='Renforcement'?0:Math.max(1,Math.round(blocks/3))
+ const mobility=target&&kick&&blocks===1?0:easy||target&&hips||goal==='Étirements'?blocks:goal==='Renforcement'?0:Math.max(1,Math.round(blocks/3))
  for(let i=0;i<blocks-mobility;i++){
  const [a,b]=power[(offset+i)%power.length]
  for(let j=1;j<=2;j++){
- add(a,b,light?20:40,'Renforcement · '+j+'/2')
- add('Repos','Respire tranquillement.',light?40:20,'Récupération')
+ add(a,b,light?20:cycle.work,'Renforcement · '+j+'/2')
+ add('Repos','Respire tranquillement.',light?40:60-cycle.work,'Récupération')
  }}
  for(let i=0;i<mobility;i++){
  const [a,b]=flex[(offset+i)%flex.length]
  for(const side of ['gauche','droit']){
- add(a+' · côté '+side,b,30,'Étirements')
+ add(a+(a==='Papillon assis'?' · '+(side==='gauche'?'1/2':'2/2'):' · côté '+side),b,30,'Étirements')
  add('Relâchement','Reviens doucement et prépare la suite.',30,'Récupération')
  }}
- const title=(mobility===blocks?'Étirements':mobility?'Circuit mixte':'Renforcement')+' · '+(seated?'garde assise':legs?'appuis':'karaté')
+ const title=target?goal:(mobility===blocks?'Étirements':mobility?'Circuit mixte':'Renforcement')+' · '+(seated?'garde assise':legs?'appuis':'karaté')
  return [mobility===blocks?'Mobilité':'Physique',title,1,Array.from(new Map(flow.filter(x=>!['Repos','Relâchement'].includes(x[0])).map(x=>[x[0]+x[1],x])).values()),flow,light?'Allégé':'Modéré']
 }
 function Daily({ctx,begin}){
@@ -98,20 +109,46 @@ function Daily({ctx,begin}){
  const [zone,Z]=useState(zones.length>1?'Autre ou plusieurs zones':zones[0]||'Aucune')
  const [goal,G]=useState('Mixte'),[stop,X]=useState(false)
  const offset=ctx.sessions.filter(x=>x.notes?.startsWith('Séance du jour ·')).length
- const plan=stop?null:dailyPlan(minutes,fatigue,pain,zone,goal,offset)
+ const [weeks,W]=useState(ctx.data.coachCycle?.weeks||4)
+ const stored=ctx.data.coachCycle
+ const cycle=cycleState(stored||{weeks,start:today},today,ctx.data.sessions)
+ const night=sleepState(ctx.data.morningPlans?.[today]?.appleSleep?.minutes,check?.sleep)
+ const effort=Math.max(fatigue,night.floor)
+ const plan=stop?null:dailyPlan(minutes,effort,pain,zone,goal,offset,cycle)
+ function saveCycle(){
+ const next={id:crypto.randomUUID(),start:today,weeks}
+ ctx.setData(old=>({...old,coachCycle:next}))
+ return next
+ }
+ function launch(){
+ const c=stored||saveCycle()
+ begin([...plan,{id:c.id,week:cycle.index+1}])
+ }
  const select=(label,v,set,choices)=><label>{label}<select style={{display:'block',width:'100%',padding:12,borderRadius:12,fontSize:16,marginTop:5,background:'white',color:'#193d33'}} value={v} onChange={e=>set(typeof v==='number'?Number(e.target.value):e.target.value)}>{choices.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
  return <>
+ <article style={{background:'#153e37',color:'white',borderRadius:20,padding:18,display:'grid',gap:10}}>
+ <strong>{cycle.done?'Cycle terminé':'Semaine '+(cycle.index+1)+' / '+(stored?.weeks||weeks)+' · '+cycle.block}</strong>
+ <progress style={{width:'100%',accentColor:'#e6bb67'}} value={cycle.done?1:(cycle.index+Math.min(1,cycle.days/2))/(stored?.weeks||weeks)} max="1"/>
+ <span>{cycle.phase} · {cycle.days} jour(s) enregistré(s) cette semaine</span>
+ <small>Deux jours de pratique validés permettent de progresser. Chaque quatrième semaine est allégée.</small>
+ <div>{night.source}{night.minutes?' · '+Math.floor(night.minutes/60)+' h '+String(night.minutes%60).padStart(2,'0'):''}</div>
+ <small>{night.floor===7?'Moins de 6 h · mobilité douce, 9 min maximum':night.floor===5?'Moins de 7 h · séance allégée, 15 min maximum':night.minutes?'Pas de réduction liée au sommeil.':'Charge calculée avec ta fatigue et tes douleurs.'}</small>
+ </article>
+ <details open={!stored||cycle.done}><summary>{stored?'Changer de cycle':'Choisir ton cycle'}</summary>
+ {select('Durée en semaines',weeks,W,[4,8,12])}
+ {stored?<button onClick={()=>{if(cycle.done||window.confirm('Repartir en semaine 1 ? Le journal reste intact.'))saveCycle()}}>Commencer un nouveau cycle</button>:<small>Le cycle commence au premier démarrage.</small>}</details>
  <small>{check?'Bilan du jour repris. Fatigue = 10 moins ton énergie.':'Sans bilan, ajuste les valeurs proposées avant de commencer.'} {active.length>0&&'Suivis ouverts : '+active.map(x=>x.location).join(', ')} Vérifie ton état actuel.</small>
  {select('Temps disponible en minutes',minutes,M,[7,9,10,12,15,20,25,30,35])}
- {select('Priorité',goal,G,['Mixte','Renforcement','Étirements'])}
+ {select('Priorité',goal,G,['Mixte','Renforcement','Étirements','Hanches et adducteurs','Souplesse des coups de pied'])}
  {[[fatigue,F,'Fatigue'],[pain,D,'Douleur']].map(([v,set,label])=><label key={label}>{label} · {v}/10<input style={{display:'block',width:'100%',height:32,accentColor:'#155746'}} type="range" min="0" max="10" value={v} onChange={e=>set(Number(e.target.value))}/></label>)}
  {select('Zone à ménager',zone,Z,['Aucune','Bas du corps','Haut du corps','Autre ou plusieurs zones'])}
  <label><input type="checkbox" checked={stop} onChange={e=>X(e.target.checked)}/> Douleur vive, nouvelle, qui augmente ou gêne mes mouvements</label>
  {!plan?<article role="status">{!stop&&pain>0&&pain<4&&zone==='Aucune'&&fatigue<9?'Précise la zone douloureuse avant de poursuivre.':'Repos conseillé. Aucune séance proposée. En cas de douleur importante, inhabituelle ou persistante, demande un avis médical.'}</article>:<>
  <strong>{plan[1]} · {clock(lengthOf(plan))} · {plan[5]}</strong>
- <small>{plan[4].filter(x=>x[0]==='Échauffement').length} min d’échauffement incluses. {fatigue>=7?'Fatigue élevée, étirements doux uniquement.':plan[5]==='Allégé'?'Efforts courts et pauses longues.':''} {zone==='Bas du corps'?'Travail assis sans appuis actifs.':zone==='Haut du corps'?'Jambes uniquement.':''} Arrête dès qu’un mouvement fait mal.</small>
+ <small>{plan[4].filter(x=>x[0]==='Échauffement').length} min d’échauffement incluses. {effort>=7?'Récupération, étirements doux uniquement.':plan[5]==='Allégé'?'Efforts courts et pauses longues.':''} {zone==='Bas du corps'?'Travail assis sans appuis actifs.':zone==='Haut du corps'?'Jambes uniquement.':''} Arrête dès qu’un mouvement fait mal.</small>
+ {plan[4].some(x=>x[3].startsWith('Renforcement'))&&<small>Par minute · {plan[5]==='Allégé'?20:cycle.work} s de travail, {plan[5]==='Allégé'?40:60-cycle.work} s de repos.</small>}
  <details><summary>Voir les exercices</summary>{plan[3].map(([a,b],i)=><p key={i}><b>{a}</b> — {b}</p>)}</details>
- <button className="run" onClick={()=>begin(plan)}>Démarrer · {clock(lengthOf(plan))}</button>
+ <button className="run" disabled={cycle.done} onClick={launch}>{cycle.done?'Choisis un nouveau cycle':'Démarrer · '+clock(lengthOf(plan))}</button>
  </>}
  <small>Ces ajustements valent pour cette séance. Les circuits libres ci-dessous ne sont pas adaptés à ton bilan.</small>
  </>
@@ -131,12 +168,12 @@ export default function Coach({ctx}){
  {current?<><small>{p[4]?current[3]:'Tour '+current[3]+' / '+p[2]} · {clock(total-t)} restantes</small>
  <progress style={{width:'100%'}} max={total} value={t}/>
  <h3 aria-live="polite">{current[0]}</h3><strong style={{fontSize:48}}>{clock(current[2]-left)}</strong>
- <p>{current[1]}</p>
+ <PoseCard name={current[0]} hint={current[1]}/><p>{current[1]}</p>
  <button className="run" onClick={()=>{const n=Date.now();if(start===null){N(n);S(n)}else{E(elapsed+n-start);S(null)}}}>{start!==null?'Pause':elapsed?'Reprendre':'Démarrer'}</button>
  <small>Garde cette page ouverte. {!p[4]&&'Échauffe-toi 5 à 10 min avant de commencer.'} Arrête si tu ressens une douleur.</small>
  <details open={start===null}><summary>Déroulé du circuit</summary>{p[3].map(([a,b])=><p key={a+b}><b>{a}</b> — {b}</p>)}</details></>:<>
  <h3>Séance terminée · {clock(total)}</h3>
- <button className="run" onClick={()=>{ctx.edit('session',{title:p[1],category:p[0],duration:String(Math.round(total/60)),notes:(p[4]?'Séance du jour · '+p[5]+' · ':p[2]+' tours · ')+p[3].map(x=>x[0]).join(', ')});reset()}}>Ajouter au journal</button></>}
+ <button className="run" onClick={()=>{ctx.edit('session',{...(p[6]?{cycleId:p[6].id,cycleWeek:p[6].week}:{}),title:p[1],category:p[0],duration:String(Math.round(total/60)),notes:(p[4]?'Séance du jour · '+p[5]+' · ':p[2]+' tours · ')+p[3].map(x=>x[0]).join(', ')});reset()}}>Ajouter au journal</button></>}
  <button onClick={()=>{if(!t||!current||window.confirm('Quitter cette séance en cours ?'))reset()}}>Retour aux programmes</button>
  </>}
  </section>

@@ -496,7 +496,7 @@ export default function KarateLife() {
     setFeedback("Élément supprimé.");
   }
   const ctx={openReview:r=>setModal({type:"session",item:{...r,id:"studio-"+r.id,rpe:"",quality:""}}),profile:activeProfile,profiles,activeId,data,setData,sessions,checkins,competitions,
-    stats,nextComp:future,medals:medalTotal,suggestions,navigate,switchProfile,open,edit,remove};
+    setData,stats,nextComp:future,medals:medalTotal,suggestions,navigate,switchProfile,open,edit,remove};
   const currentMenu=ALL_MENU.find(x=>x.id===tab);
   const navItem=(item)=><button key={item.id} type="button" onClick={()=>navigate(item.id)} className={cls("kl-nav-item",tab===item.id&&"is-active")}>
     <item.icon size={19}/><span>{item.label}</span>{tab===item.id&&<span className="kl-active-dot"/>}</button>;
