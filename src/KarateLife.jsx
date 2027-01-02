@@ -1,3 +1,5 @@
+import Meals from './Meals.jsx'
+import {Utensils} from 'lucide-react'
 import AppleHealthLink from "./karatelife/AppleHealthLink.jsx";
 import React, { useEffect, useMemo, useState, Suspense } from "react";
 import {
@@ -29,6 +31,7 @@ import "./KarateLifeMobile.css";
 
 const ClassicDashboard = React.lazy(() => import("./App.jsx"));
 const MAIN_MENU = [
+  {id:"meals",label:"Repas",icon:Utensils},
   { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
   { id: "studio", label: "Studio & vidéos", icon: Play },
   { id: "planning", label: "Planning 7 jours", icon: CalendarClock },
@@ -497,8 +500,8 @@ export default function KarateLife() {
     <aside className={cls("kl-sidebar",drawer&&"is-open")} aria-label="Navigation principale">
       <div className="kl-brand"><div className="kl-brand-emblem"><Swords size={27}/></div><div><strong>KARATÉ <em>LIFE</em></strong><small>PERFORMANCE COCKPIT</small></div></div>
       <div className="kl-sidebar-title">MON ESPACE SPORTIF</div>
-      <nav>{MAIN_MENU.map(navItem)}</nav>
-      <div className="kl-sidebar-title kl-sidebar-title-other">GESTION</div><nav>{OTHER_MENU.map(navItem)}</nav>
+      <nav>{[1,2,0,3].map(i=>navItem(MAIN_MENU[i]))}</nav>
+      {[["Pratique",MAIN_MENU.slice(4,7)],["Suivi",MAIN_MENU.slice(7).filter(x=>x.id!=="family")],["Gestion",[MAIN_MENU[9],...OTHER_MENU]]].map(([name,links])=><details key={name} open={links.some(x=>x.id===tab)}><summary style={{cursor:"pointer",padding:"14px 18px",fontWeight:600}}>{name}</summary><nav>{links.map(navItem)}</nav></details>)}
       <div className="kl-sidebar-footer"><div className="kl-mini-avatar">{activeProfile.nom?.charAt(0)}</div><div><strong>{activeProfile.nom}</strong><small>{activeProfile.type||"Athlète"} · Profil actif</small></div>
         <button className="kl-icon-button" aria-label="Changer de profil" onClick={()=>navigate("family")}><ChevronRight size={18}/></button></div>
     </aside>
@@ -512,6 +515,7 @@ export default function KarateLife() {
       </header>
       <main className="kl-content" id="contenu">
         <AppleHealthLink key={activeProfile.id} profile={activeProfile} setData={setData} tab={tab} plans={data.morningPlans}/>
+        {tab==="meals"&&<Meals key={activeProfile.id} data={data} setData={setData}/>}
         {tab==="dashboard"&&<HomeV2 ctx={ctx}/>}
         {tab==="studio"&&<StudioHub key={activeProfile.id} ctx={ctx}/>}
         {tab==="planning"&&<WeekPlanner key={activeProfile.id} profile={activeProfile} data={data} setData={setData}/>}
@@ -530,8 +534,8 @@ export default function KarateLife() {
       <footer className="kl-footer">KARATÉ LIFE · Le progrès se construit séance après séance · Copie locale sur cet appareil</footer>
     </div>
     <nav className="kl-bottom-nav" aria-label="Navigation mobile">
-      {[["dashboard",LayoutDashboard,"Accueil"],["planning",CalendarClock,"Planning"],["studio",Play,"Studio"],["analytics",ChartNoAxesCombined,"Progrès"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
-        <button key={id} type="button" aria-current={tab===id?"page":undefined} className={cls((tab===id||(id==="more"&&!["dashboard","planning","studio","analytics"].includes(tab)))&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
+      {[["dashboard",LayoutDashboard,"Accueil"],["studio",Play,"Studio"],["meals",Utensils,"Repas"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
+        <button key={id} type="button" aria-current={tab===id?"page":undefined} className={cls((tab===id||(id==="more"&&!["dashboard","studio","meals"].includes(tab)))&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
     </nav>
     {modal&&<Editor key={modal.type+"-"+(modal.item?.id||"new")} modal={modal} onClose={()=>setModal(null)} onSave={onSave}/>}
     {feedback&&<div className="kl-toast" role="status" onClick={()=>setFeedback("")}>{feedback}<button type="button" aria-label="Fermer" onClick={()=>setFeedback("")}><X size={15}/></button></div>}
