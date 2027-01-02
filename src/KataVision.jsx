@@ -15,7 +15,7 @@ function measure(points,w,h,t){
  if(b-y<h*.05)return null
  return {t,p,left:angle(23,25,27),right:angle(24,26,28),lean:Math.round(Math.atan2(Math.abs(x-a),b-y)*180/Math.PI),width:Math.round(100*Math.abs(p[27][0]-p[28][0])/h)}
 }
-function seek(v,t){
+export function seek(v,t){
  if(Math.abs(v.currentTime-t)<.001&&v.readyState>=2)return Promise.resolve()
  return new Promise((resolve,reject)=>{
  const clear=()=>{clearTimeout(timer);v.removeEventListener('seeked',ok)}
