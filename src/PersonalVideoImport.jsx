@@ -23,13 +23,14 @@ export function AlbumImport({profile,storeVideo,onImported}){
    }
    if(!writeJSON(key,[...added,...rows]))throw Error('Stockage local insuffisant.')
    setStatus(added.length+' vidéo(s) ajoutée(s) à '+album+'. '+(skipped?skipped+' doublon(s) ignoré(s). ':'')+(large?large+' vidéo(s) dépassent la limite de synchronisation de 50 Mo.':''))
-   setFiles([]);reset(n=>n+1);onImported()
+   setFiles([]);reset(n=>n+1);window.dispatchEvent(new Event('kl-clips'));onImported()
   }catch(e){setStatus('Import interrompu : '+(e.message||'stockage indisponible')+'. Les originaux restent dans Photos.')}
   finally{setBusy(false)}
  }
  return <section className="dlform" aria-label="Importer depuis Photos">
   <h3><FolderOpen size={19}/> Albums Photos</h3>
   <p>Sélectionne les vidéos de ton album dans le sélecteur Photos. Elles seront classées dans la vidéothèque du profil {profile.nom}.</p>
+  {album==='Entraînement'&&<p>Analyse locale automatique. Filme une personne en entier, caméra fixe. Vérifie les exercices proposés sous la vidéo.</p>}
   <label>Album de destination<select value={album} disabled={busy} onChange={e=>setAlbum(e.target.value)}>{ALBUMS.map(a=><option key={a}>{a}</option>)}</select></label>
   <label>Vidéos de l’album<input key={inputKey} type="file" accept="video/*" multiple disabled={busy} onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>
   <button type="button" className="dlgold" disabled={!files.length||busy} onClick={save}><Upload size={18}/>{busy?'Import en cours…':'Importer '+(files.length||'')+' vidéo(s)'}</button>
