@@ -1,3 +1,4 @@
+import {ClipEditor,useClips} from './TrainingVideo.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {AlbumImport,LocalVideo,ALBUMS} from './PersonalVideoImport.jsx'
 import {Video,Play,Plus,Tv,ArrowLeft,Search,FolderOpen,ArrowUpRight,BookOpen,Smartphone,FileVideo,Dumbbell,Download,ClipboardList,ChevronRight} from 'lucide-react'
@@ -30,6 +31,7 @@ async function storeVideo(id,file){
  })
 }
 export default function StudioHub({ctx}){
+ useClips()
  const {profile,data,navigate,openReview}=ctx
  const pk='kl_studio_'+profile.id,mk='kl_media_'+profile.id,rk='kl_review_'+profile.id
  const [peek,setPeek]=useState(null),[qr,setQr]=useState(''),[incoming,receive]=useState([])
@@ -148,6 +150,7 @@ export default function StudioHub({ctx}){
  <div className="dlcards">{visible.map(v=><article key={v.fileId||v.original}>
  <div className="dlrow"><span className={'dlbadge '+v.provider.split(' ')[0]}>{v.fileId?<FileVideo/>:<Video/>}{v.provider}</span><small>{v.album||v.type}</small></div>
  <h3>{v.name}</h3>
+ {v.album==="Entraînement"&&<ClipEditor profile={profile.id} file={arr(mk).find(row=>row.fileId===v.fileId)}/>}
  {v.provider==='Facebook'&&<div style={{fontSize:13}}>
  {v.external&&<p style={{marginBottom:8,color:'#9c4c13'}}>Lecture sur Facebook uniquement</p>}
  <div className="dlrow"><button style={{background:'#f3f6f5',color:'#30534e',minHeight:32,padding:'5px 8px',fontSize:12}} aria-label={(v.external?'Réactiver le lecteur pour ':'Lecture externe pour ')+v.name} onClick={()=>updateSource(v,{external:!v.external})}>{v.external?'Réessayer le lecteur':'Marquer comme non intégrable'}</button></div>
@@ -155,7 +158,7 @@ export default function StudioHub({ctx}){
  </div>}
  {v.provider==='YouTube'&&media.some(other=>other!==v&&other.provider==='YouTube'&&embed(other)===embed(v))&&<small style={{marginLeft:0}}>Même vidéo · autre lien enregistré</small>}
  <div className="dlrow">
- {v.fileId&&<button onClick={()=>setLocalVideo(v.fileId)}><Video/> Lire et analyser</button>}
+ {v.fileId&&v.album!=="Entraînement"&&<button onClick={()=>setLocalVideo(v.fileId)}><Video/> Lire et analyser</button>}
  {!v.external&&['Facebook','YouTube'].includes(v.provider)&&<button onClick={()=>setPeek(v)} aria-label={'Visionner '+v.name}><Video/></button>}
  {!v.external&&v.provider!=='Autre lien'&&<><button onClick={()=>launch(v,false)}><Play/> {v.provider==="Facebook"?"Séance":"Extrait"}</button><button aria-label={'Ajouter '+v.name+' au programme'} onClick={()=>launch(v,true)}><Plus/> Bloc</button></>}
  {source(v.url)&&<a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={'Ouvrir '+v.name}>{v.external?'Facebook ':''}<ArrowUpRight/></a>}
