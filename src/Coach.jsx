@@ -37,9 +37,9 @@ export function Guide(){
  ['T’étirer','Après une activité légère ou le dojo, choisis un programme Étirements. Le minuteur indique chaque côté. Reste dans une amplitude confortable, sans rebond.'],
  ['Garder une trace','À la fin, touche Ajouter au journal, ajuste la durée et note ton effort réel avant de valider. Journal permet aussi de saisir un cours ou de corriger une séance.'],
  ['Travailler un kata','Vidéos ouvre le Studio pour préparer une séance, importer des vidéos ou diffuser. Fiches regroupe les techniques, corrections et objectifs de maîtrise.'],
- ['Suivre ta forme','Plus → Santé. Bilan suit la forme quotidienne et le poids. Sommeil et blessures regroupe le suivi physique et la liaison Apple Santé.'],
+ ['Suivre ta forme','Plus → Santé. Bilan suit la forme quotidienne et le poids. Blessures affiche les gênes et le dernier sommeil importé, si disponible. La connexion Apple Santé se règle dans Planning 7 jours.'],
  ['Repas','Analyse une photo ou saisis les aliments. Vérifie les portions et les sauces avant de valider. L’analyse en ligne utilise des crédits.'],
- ['Faire le point','Plus → Statistiques pour le volume de travail. Objectifs pour tes priorités. Dans Gestion, vérifie le profil et les sauvegardes avant un changement d’appareil.']
+ ['Faire le point','Plus → Statistiques pour le volume de travail. Dans cette rubrique, choisis Objectifs pour tes priorités. Dans Gestion, vérifie le profil et les sauvegardes avant un changement d’appareil.']
  ].map(([a,b])=><details key={a}><summary>{a}</summary><p>{b}</p></details>)}</article>
 }
 export default function Coach({ctx}){
