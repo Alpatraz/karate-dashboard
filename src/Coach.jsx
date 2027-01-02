@@ -88,7 +88,7 @@ function dailyPlan(minutes,fatigue,pain,zone,goal,offset,cycle={work:35,level:0}
  for(let i=0;i<5;i++)add('Échauffement',warm[i%3],60,'Mise en route')
  if(duration%2===0)add('Échauffement',warm[2],60,'Mise en route')
  const blocks=Math.floor((duration-5)/2)
- const specific=!light&&Object.hasOwn(focus,goal)
+ const specific=!light&&cycle.work!==20&&Object.hasOwn(focus,goal)
  const fixes=!light&&['Mixte','Renforcement'].includes(goal)?tips.map(t=>drills[t.key]).filter(Boolean):[]
  const mobility=specific||fixes.length&&blocks===1?0:target&&kick&&blocks===1?0:easy||target&&hips||goal==='Étirements'?blocks:goal==='Renforcement'?0:Math.max(1,Math.round(blocks/3))
  for(let i=0;i<blocks-mobility;i++){
@@ -133,9 +133,9 @@ function Daily({ctx,begin}){
  const used=ctx.data.sessions.filter(s=>s.feedbackStamp===report?.stamp&&report?.stamp).length
  const tips=used<3?report?.tips||[]:[]
  const rotated=tips.length?tips.slice(used%tips.length).concat(tips.slice(0,used%tips.length)):[]
- const limited=effort>=5||pain>0||zone!=='Aucune'
+ const limited=cycle.work===20||effort>=5||pain>0||zone!=='Aucune'
  const jumps=goal==='Pliométrie'&&!limited
- const plan=stop||jumps&&!ready?null:dailyPlan(minutes,effort,pain,zone,goal,offset,cycle,rotated)
+ const plan=stop||jumps&&!ready?null:dailyPlan(minutes,effort,pain,zone,limited&&Object.hasOwn(focus,goal)?'Mixte':goal,offset,cycle,rotated)
  const applied=plan?.[4].some(x=>x[3].startsWith('Correction vidéo'))
  function saveCycle(){
  const next={id:crypto.randomUUID(),start:today,weeks}
@@ -165,7 +165,7 @@ function Daily({ctx,begin}){
  <select aria-label="Vidéo de référence" style={{width:'100%',padding:12,fontSize:16}} value={source} onChange={e=>{const id=e.target.value;ctx.setData(old=>({...old,kataSource:id}));G('Mixte')}}>
  <option value="">Sans vidéo</option>{Array.from(choices,([id,label])=><option key={id} value={id}>{label}</option>)}</select>
  {source&&<button onClick={()=>V(source)}>Voir ou analyser la vidéo</button>}
- {preview&&<LocalVideo id={preview} title={choices.get(preview)} ctx={ctx} onClose={()=>V('')}/>}
+ {preview&&<LocalVideo id={preview} title={choices.get(preview)} ctx={{...ctx,navigate:()=>{V('');G('Mixte')}}} onClose={()=>V('')}/>}
  {source&&<p>{!report?'Lance l’analyse pour obtenir des exercices ciblés.':!report.tips.length?'Aucun conseil actif.':used>=3?'Trois séances terminées. Filme une nouvelle répétition pour comparer.':applied?'Correction intégrée · séance '+(used+1)+' / 3':'Corrections en attente. Choisis Mixte ou Renforcement lorsque ta forme le permet.'}</p>}
  {applied&&rotated.filter(t=>plan[4].some(x=>x[0]===drills[t.key]?.[0])).map(t=><p key={t.key}>{t.t.toFixed(1)} s · {t.cue} <b>{drills[t.key][0]}</b></p>)}
  <button onClick={()=>ctx.navigate('studio')}>Vidéos → Albums Photos</button></details>
