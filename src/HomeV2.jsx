@@ -83,6 +83,7 @@ function MobileActions({navigate}){
 export default function HomeV2({ctx}){
   const {profile,profiles,sessions,stats,data,checkins,medals,suggestions,
     navigate,open,edit,switchProfile,competitions}=ctx;
+  const dailyButton=<button type="button" onClick={()=>navigate("coach")} style={{width:'100%',background:'#155746',color:'white',border:0,borderRadius:16,padding:'16px 8px',fontSize:16,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',gap:8,cursor:'pointer',gridColumn:'1/-1'}}><Play size={18} fill="currentColor"/>Commencer ma séance du jour</button>
   const now=isoDate(), remaining=Math.max(0,dayDiff(now,WORLD_START)||0);
   const thisWeek=weekStart(now);
   const monthlyGoal=(Number(stats.target)||4)*4;
@@ -112,7 +113,7 @@ export default function HomeV2({ctx}){
     return <div className="kl-phone">
       <time dateTime={now}>{new Date().toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long"})}</time>
       <h1>Bonjour {profile.nom}</h1>
-      <section className="kp-week">
+      {dailyButton}<section className="kp-week">
         <button onClick={()=>navigate("analytics")}>
           <div><span>Cette semaine</span><strong>{hoursLabel(stats.weekMinutes)}</strong><small>{count} séance{count===1?"":"s"} sur {target}</small></div>
           <div className="kp-ring" style={{"--done":Math.min(100,count/target*100)+"%"}}><span><Activity size={30}/></span></div>
@@ -130,7 +131,7 @@ export default function HomeV2({ctx}){
       <section className="kp-list">{[[Moon,"Sommeil","planning","Planning et Apple Santé"],[Activity,"Journal","training",recent[0]?.title||"Mes entraînements"],[BookOpen,"Techniques","technique","Katas et armes"],[Target,"Objectifs","goals","Mes priorités"],[Users,"Famille","family","Changer de profil"]].map(([Icon,label,id,detail])=><button key={id} onClick={()=>navigate(id)}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight/></button>)}</section>
     </div>
   }
-  return <div className="kl2-home">
+  return <div className="kl2-home">{dailyButton}
     <header className="kl2-masthead">
       <div className="kl2-mast-text"><div className="kl2-brand-title">KARATÉ <em>LIFE</em></div>
         <p>Suivi, préparation et progression sportive</p></div>
