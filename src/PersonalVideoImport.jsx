@@ -1,3 +1,4 @@
+import KataVision from './KataVision.jsx'
 import React,{useEffect,useState} from 'react'
 import {FolderOpen,Upload,Video,X} from 'lucide-react'
 import {readJSON,writeJSON,uid} from './karatelife/core.js'
@@ -55,6 +56,6 @@ export function LocalVideo({id,onClose}){
  useEffect(()=>{const key=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[onClose])
  return <div role="dialog" aria-modal="true" aria-label="Lecture vidéo personnelle" style={{position:'fixed',inset:0,zIndex:9999,background:'#111e',display:'flex',flexDirection:'column',justifyContent:'center',padding:16,gap:12,color:'white'}}>
   <button type="button" onClick={onClose} style={{alignSelf:'flex-end'}}><X size={20}/> Fermer</button>
-  {src?<video controls playsInline src={src} style={{width:'100%',maxHeight:'75dvh'}}/>:<p>{error||'Chargement…'}</p>}
+  {src?<KataVision key={src} src={src}/>:<p>{error||'Chargement…'}</p>}
  </div>
 }
