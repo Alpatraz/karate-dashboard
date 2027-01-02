@@ -206,7 +206,7 @@ export default function Coach({ctx}){
  <small>Garde cette page ouverte. {!p[4]&&'Échauffe-toi 5 à 10 min avant de commencer.'} Arrête si tu ressens une douleur.</small>
  <details open={start===null}><summary>Déroulé du circuit</summary>{p[3].map(([a,b])=><p key={a+b}><b>{a}</b> — {b}</p>)}</details></>:<>
  <h3>Séance terminée · {clock(total)}</h3>
- <button className="run" onClick={()=>{ctx.edit('session',{...(p[6]?{cycleId:p[6].id,cycleWeek:p[6].week,...(p[6].feedbackStamp?{feedbackStamp:p[6].feedbackStamp,videoId:p[6].videoId}:{})}}:{}),title:p[1],category:p[0],duration:String(Math.round(total/60)),notes:(p[4]?'Séance du jour · '+p[5]+' · ':p[2]+' tours · ')+p[3].map(x=>x[0]).join(', ')});reset()}}>Ajouter au journal</button></>}
+ <button className="run" onClick={()=>{ctx.edit('session',{...(p[6]?{cycleId:p[6].id,cycleWeek:p[6].week,...(p[6].feedbackStamp?{feedbackStamp:p[6].feedbackStamp,videoId:p[6].videoId}:{})}:{}),title:p[1],category:p[0],duration:String(Math.round(total/60)),notes:(p[4]?'Séance du jour · '+p[5]+' · ':p[2]+' tours · ')+p[3].map(x=>x[0]).join(', ')});reset()}}>Ajouter au journal</button></>}
  <button onClick={()=>{if(!t||!current||window.confirm('Quitter cette séance en cours ?'))reset()}}>Retour aux programmes</button>
  </>}
  </section>
