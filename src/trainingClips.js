@@ -47,8 +47,10 @@ export function classify(frames){
  if(range(arr('ankle'))>size*.22&&range(arr('hip'))>size*.35&&range(arr('footX'))<size*.22&&rows.some(r=>r.ankle<Math.max(...arr('ankle'))-size*.2&&r.hip<Math.max(...arr('hip'))-size*.25))return 'jump'
  if(range(bend)>35&&Math.min(...bend)<125&&range(arr('hip'))>size*.2&&range(arr('ankle'))<size*.18){
  if(rows.filter(r=>r.diff>36).length>=2)return 'lunge'
+ if(rows.some((r,i)=>i>0&&rows[i-1].hip-r.hip>size*.29&&r.knee-rows[i-1].knee>30))return 'rise'
  return 'squat'
  }
+ if(range(arr('hip'))>size*.055&&range(arr('hip'))<size*.21&&range(bend)<15&&Math.min(...bend)>152&&range(arr('ankle'))>size*.045&&range(arr('footX'))<size*.09&&rows.filter(r=>Math.abs((r.hip-r.ankle)-(rows[0].hip-rows[0].ankle))<size*.04).length>rows.length*.8&&frames.filter(p=>p&&p[31].visibility>=.6&&p[32].visibility>=.6).length>=6&&range(frames.filter(p=>p&&p[31].visibility>=.6).map(p=>p[31].y))<size*.04)return 'calf'
  if(elbow.length>=6&&range(elbow)>65&&Math.max(...elbow)>150&&range(arr('hip'))<size*.22&&range(bend)<25&&frames.filter(p=>p&&[0,1].some(j=>p[15+j].visibility>.6&&Math.abs(p[15+j].y-p[11+j].y)<size*.42&&Math.abs(p[15+j].x-p[11+j].x)>size*.72)).length>=2)return 'punch'
  return ''
 }
@@ -65,8 +67,9 @@ export function attach(plan,files,goal,offset,limited){
  if(phase==='Pliométrie'&&x[0].includes('sans saut'))continue
  const second=mobility?/droit|2\/2/.test(x[0]):x[3].endsWith('2/2')
  if(!second){
- const target=mobility?(['Hanches et adducteurs','Étirements'].includes(goal)?goal:'Étirements'):phase
- const pool=clips.filter(c=>catalog[c.kind][1]===target&&!seen.has(c.id+'@'+c.start))
+ if(phase==='Renforcement'&&goal==='Pliométrie'){last=null;continue}
+ const target=goal==='Souplesse des coups de pied'&&!mobility?goal:mobility?(['Hanches et adducteurs','Étirements'].includes(goal)?goal:'Étirements'):phase
+ const pool=clips.filter(c=>(catalog[c.kind][1]===target||target==='Puissance du bas du corps'&&c.kind==='squat')&&!seen.has(c.id+'@'+c.start))
  last=pool.length?pool[(index++ + offset)%pool.length]:null
  if(last)seen.add(last.id+'@'+last.start)
  }
