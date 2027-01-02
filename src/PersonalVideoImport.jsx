@@ -38,7 +38,7 @@ export function AlbumImport({profile,storeVideo,onImported}){
  </section>
 }
 
-export function LocalVideo({id,onClose}){
+export function LocalVideo({id,onClose,ctx,title}){
  const [src,setSrc]=useState(''),[error,setError]=useState('')
  useEffect(()=>{
   let active=true,objectUrl=''
@@ -56,6 +56,6 @@ export function LocalVideo({id,onClose}){
  useEffect(()=>{const key=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[onClose])
  return <div role="dialog" aria-modal="true" aria-label="Lecture vidéo personnelle" style={{position:'fixed',inset:0,zIndex:9999,background:'#111e',display:'flex',flexDirection:'column',justifyContent:'center',padding:16,gap:12,color:'white'}}>
   <button type="button" onClick={onClose} style={{alignSelf:'flex-end'}}><X size={20}/> Fermer</button>
-  {src?<KataVision key={src} src={src}/>:<p>{error||'Chargement…'}</p>}
+  {src?<KataVision ctx={ctx} id={id} title={title} key={src} src={src}/>:<p>{error||'Chargement…'}</p>}
  </div>
 }

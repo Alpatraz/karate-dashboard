@@ -1,3 +1,4 @@
+import {review,drills} from './kataFeedback.js'
 import React,{useEffect,useRef,useState} from 'react'
 const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]]
 function measure(points,w,h,t){
@@ -23,7 +24,8 @@ function seek(v,t){
  v.addEventListener('seeked',ok);v.currentTime=t
  })
 }
-export default function KataVision({src}){
+export default function KataVision({src,id,ctx,title}){
+ const report=ctx.data.kataReports?.[id]
  const video=useRef(),seq=useRef(0)
  const [busy,B]=useState(false),[msg,M]=useState(''),[frames,F]=useState([]),[frame,A]=useState(null)
  useEffect(()=>()=>{seq.current++},[])
@@ -53,7 +55,12 @@ export default function KataVision({src}){
  M('Analyse des positions · '+Math.round((i+1)*100/samples)+' %')
  }
  if(n!==seq.current)return
- F(out);M(out.length?out.length+' images exploitables sur '+samples+' · angles en 2D':'Corps mal détecté. Filme-toi en entier, de plus près, avec un bon éclairage.')
+ const tips=review(out)
+ if(out.length>=3&&out.length>=samples*.2){
+ const entry={title,tips,stamp:Date.now()}
+ ctx.setData(old=>({...old,kataReports:{...old.kataReports,[id]:entry},kataSource:tips.length?id:(old.kataSource===id?'':old.kataSource)}))
+ }
+ F(out);M(out.length<3||out.length<samples*.2?'Détection insuffisante. Aucun changement au programme. Résultats précédents conservés.':out.length?out.length+' images exploitables sur '+samples+' · angles en 2D':'Corps mal détecté. Filme-toi en entier, de plus près, avec un bon éclairage.')
  if(out.length){await seek(v,out[0].t);if(n===seq.current)A(out[0])}
  }catch{if(n===seq.current)M('Analyse indisponible. Vérifie la connexion, puis essaie une vidéo MP4 plus courte.')}
  finally{model?.close();if(n===seq.current)B(false)}
@@ -71,6 +78,17 @@ export default function KataVision({src}){
  <button style={style} onClick={busy?cancel:analyze}>{busy?'Arrêter l’analyse':'Analyser le kata'}</button>
  <small>Analyse locale · caméra fixe, une personne en pied. Les rotations et la perspective modifient les angles apparents.</small>
  <span role="status">{msg}</span>
+ {!busy&&report&&<section style={{background:'#18362f',padding:14,borderRadius:16,display:'grid',gap:10}}>
+ <b>Dernière analyse exploitable · {new Date(report.stamp).toLocaleDateString('fr-CA')}</b>
+ <small>Compare avec la technique visée. Les angles de caméra et les inclinaisons volontaires peuvent expliquer ces écarts.</small>
+ {!report.tips.length&&<span>Aucun repère suffisamment net à corriger. Essaie une prise de face, caméra horizontale et positions marquées.</span>}
+ {report.tips.map(tip=><div key={tip.key}>
+ <button style={style} onClick={()=>{const v=video.current;v.pause();v.onseeked=()=>{A(frames.find(f=>f.t===tip.t)||null);v.onseeked=null};v.currentTime=tip.t}}>{tip.t.toFixed(1)} s · {tip.metric}</button>
+ <p>{tip.cue}</p><b>Exercice · {drills[tip.key][0]}</b>
+ <button style={style} onClick={()=>ctx.setData(old=>({...old,kataReports:{...old.kataReports,[id]:{...report,tips:report.tips.filter(t=>t.key!==tip.key)}}}))}>Écarter ce conseil</button>
+ </div>)}
+ {!!report.tips.length&&<button style={style} onClick={()=>{ctx.setData(old=>({...old,kataSource:id}));ctx.navigate('coach')}}>{ctx.data.kataSource===id?'Voir ma séance adaptée':'Utiliser cette vidéo'}</button>}
+ </section>}
  {frame&&<strong>Genoux G {frame.left}° · D {frame.right}° · Buste {frame.lean}° de la verticale</strong>}
  {frames.length>0&&<><small>Passages à revoir · 180° correspond à une jambe droite dans l’image. Ces repères ne signalent pas nécessairement des erreurs.</small>
  {marks.map(([label,x])=><button key={label} style={style} onClick={()=>{video.current.pause();video.current.currentTime=x.t;A(x);video.current.onseeked=()=>{A(x);video.current.onseeked=null}}}>{label} · {x.t.toFixed(1)} s</button>)}

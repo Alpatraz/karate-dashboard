@@ -155,7 +155,7 @@ export default function StudioHub({ctx}){
  </div>}
  {v.provider==='YouTube'&&media.some(other=>other!==v&&other.provider==='YouTube'&&embed(other)===embed(v))&&<small style={{marginLeft:0}}>Même vidéo · autre lien enregistré</small>}
  <div className="dlrow">
- {v.fileId&&<button onClick={()=>setLocalVideo(v.fileId)}><Video/> Lire</button>}
+ {v.fileId&&<button onClick={()=>setLocalVideo(v.fileId)}><Video/> Lire et analyser</button>}
  {!v.external&&['Facebook','YouTube'].includes(v.provider)&&<button onClick={()=>setPeek(v)} aria-label={'Visionner '+v.name}><Video/></button>}
  {!v.external&&v.provider!=='Autre lien'&&<><button onClick={()=>launch(v,false)}><Play/> {v.provider==="Facebook"?"Séance":"Extrait"}</button><button aria-label={'Ajouter '+v.name+' au programme'} onClick={()=>launch(v,true)}><Plus/> Bloc</button></>}
  {source(v.url)&&<a href={v.url} target="_blank" rel="noopener noreferrer" aria-label={'Ouvrir '+v.name}>{v.external?'Facebook ':''}<ArrowUpRight/></a>}
@@ -167,7 +167,7 @@ export default function StudioHub({ctx}){
  <p>Copie les programmes et l’historique du navigateur actuel. Pour changer d’appareil, exporte la sauvegarde, puis importe-la sur l’autre appareil. Les fichiers personnels doivent être ajoutés à nouveau.</p>
  {past.map((h,i)=><p key={i}>{String(h.date).slice(0,10)} · {h.tab} · {h.count} séries</p>)}</details>
  {channels.length>0&&<><h2 style={{fontSize:22,fontWeight:750,marginTop:20}}>Mes chaînes</h2><div className="dlcards">{channels.map(c=><article key={c.url}><strong>{c.name}</strong><a href={c.url} target="_blank" rel="noopener noreferrer">Choisir une vidéo <ArrowUpRight/></a></article>)}</div></>}
- {localVideo&&<LocalVideo id={localVideo} onClose={()=>setLocalVideo("")}/>}
+ {localVideo&&<LocalVideo ctx={ctx} title={media.find(v=>v.fileId===localVideo)?.name||'Kata'} id={localVideo} onClose={()=>setLocalVideo("")}/>}
  {peek&&<div className="dlframe"><div className="dlrow"><button onClick={()=>setPeek(null)}><ArrowLeft/> Studio</button><strong>{peek.name}</strong><a href={peek.url} target="_blank" rel="noopener noreferrer" style={{color:'#f1bf63'}}>Ouvrir sur {peek.provider} ↗</a></div><iframe title="Lecture vidéo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen src={embed(peek)}/><div className="dlrow"><button onClick={()=>{launch(peek,false);setPeek(null)}}>Créer une séance vidéo</button><span>Si le lecteur est bloqué, ouvre la vidéo sur {peek.provider}.</span></div></div>}
  {view&&<div className="dlframe"><div className="dlrow"><button onClick={close}><ArrowLeft/> Studio</button><strong>{profile.nom}</strong><span> KARATÉ LIFE</span></div><iframe title="Studio Mes appuis" ref={frame} src={view} allow="autoplay; fullscreen; screen-wake-lock; clipboard-write" allowFullScreen/></div>}
  </section>
