@@ -1,3 +1,5 @@
+import {Demo,useClips} from './TrainingVideo.jsx'
+import {attach,catalog,album} from './trainingClips.js'
 import {drills,focus} from './kataFeedback.js'
 import {readJSON} from './karatelife/core.js'
 import {LocalVideo} from './PersonalVideoImport.jsx'
@@ -41,6 +43,7 @@ export function Guide(){
  ['Commencer','Vérifie le profil actif. Dans Accueil, Bilan sert à noter ta forme. Séance sert à consigner une activité déjà faite.'],
  ['Préparer ta semaine','Plus → Planning 7 jours. Alterne tes cours et tes séances physiques. Garde une journée légère après une séance exigeante.'],
  ['Cycles et sommeil','Choisis 4, 8 ou 12 semaines. Enregistre tes séances sur deux jours distincts pour progresser. Le temps de travail varie de 20 à 40 secondes. Apple Santé du jour est prioritaire, puis le bilan manuel. Les seuils de 6 et 7 heures sont des réglages sportifs indicatifs.'],
+ ['Mes exercices filmés','Vidéos → Albums Photos → Entraînement. Importe tes vidéos, garde la page ouverte et vérifie les propositions. Un sélecteur permet de corriger chaque extrait. Dans Programmes, ouvre Mes exercices filmés pour privilégier une vidéo. Elle se répète pendant le bloc de travail.'],
  ['Corrections vidéo','Dans Programmes, sélectionne une vidéo personnelle puis lance son analyse. Les conseils détectés alimentent jusqu’à trois séances Mixte ou Renforcement validées. Choisis Sans vidéo pour les désactiver. Les objectifs de puissance et de pliométrie se choisissent dans Priorité.'],
  ['Analyse de kata','Dans Vidéos, touche Lire sur une vidéo personnelle, puis Analyser le kata. Filme une seule personne en entier, caméra fixe. Les angles projetés dépendent du point de vue.'],
  ['Séance du jour','Depuis Accueil, choisis Commencer ma séance du jour. Vérifie fatigue, douleur et zone, puis sélectionne ton temps et ta priorité. Le programme peut être raccourci ou remplacé par du repos. Les exercices tournent après enregistrement.'],
@@ -110,6 +113,8 @@ function dailyPlan(minutes,fatigue,pain,zone,goal,offset,cycle={work:35,level:0}
  return [mobility===blocks?'Mobilité':'Physique',title,1,Array.from(new Map(flow.filter(x=>!['Repos','Relâchement'].includes(x[0])).map(x=>[x[0]+x[1],x])).values()),flow,light?'Allégé':'Modéré']
 }
 function Daily({ctx,begin}){
+ useClips()
+ const [preferred,prefer]=useState('')
  const today=isoDate(),check=ctx.checkins.find(x=>x.date===today)
  const active=ctx.data.injuries.filter(x=>x.status!=='Résolue')
  const zones=[...new Set(active.map(x=>zoneOf(x.location)))]
@@ -127,7 +132,7 @@ function Daily({ctx,begin}){
  const source=ctx.data.kataSource||''
  const reports=ctx.data.kataReports||{}
  const files=readJSON('kl_media_'+ctx.profile.id,[])||[]
- const choices=new Map(files.filter(v=>v.fileId).map(v=>[v.fileId,(v.album||'Vidéos')+' · '+v.titre]))
+ const choices=new Map(files.filter(v=>v.fileId&&v.album!==album).map(v=>[v.fileId,(v.album||'Vidéos')+' · '+v.titre]))
  for(const [id,r] of Object.entries(reports))if(!choices.has(id))choices.set(id,r.title)
  const report=reports[source]
  const used=ctx.data.sessions.filter(s=>s.feedbackStamp===report?.stamp&&report?.stamp).length
@@ -135,7 +140,9 @@ function Daily({ctx,begin}){
  const rotated=tips.length?tips.slice(used%tips.length).concat(tips.slice(0,used%tips.length)):[]
  const limited=cycle.work===20||effort>=5||pain>0||zone!=='Aucune'
  const jumps=goal==='Pliométrie'&&!limited
- const plan=stop||jumps&&!ready?null:dailyPlan(minutes,effort,pain,zone,limited&&Object.hasOwn(focus,goal)?'Mixte':goal,offset,cycle,rotated)
+ const basePlan=stop||jumps&&!ready?null:dailyPlan(minutes,effort,pain,zone,limited&&Object.hasOwn(focus,goal)?'Mixte':goal,offset,cycle,rotated)
+ const personal=files.filter(f=>f.album===album&&!f.excluded&&f.clips?.some(c=>catalog[c.kind]))
+ const plan=attach(basePlan,preferred?personal.filter(f=>f.fileId===preferred):personal,goal,offset,limited)
  const applied=plan?.[4].some(x=>x[3].startsWith('Correction vidéo'))
  function saveCycle(){
  const next={id:crypto.randomUUID(),start:today,weeks}
@@ -161,7 +168,11 @@ function Daily({ctx,begin}){
  {stored?<button onClick={()=>{if(cycle.done||window.confirm('Repartir en semaine 1 ? Le journal reste intact.'))saveCycle()}}>Commencer un nouveau cycle</button>:<small>Le cycle commence au premier démarrage.</small>}</details>
  <small>{check?'Bilan du jour repris. Fatigue = 10 moins ton énergie.':'Sans bilan, ajuste les valeurs proposées avant de commencer.'} {active.length>0&&'Suivis ouverts : '+active.map(x=>x.location).join(', ')} Vérifie ton état actuel.</small>
  {select('Temps disponible en minutes',minutes,M,[7,9,10,12,15,20,25,30,35])}
- <details open={!!source}><summary>Entraînement à partir d’une vidéo</summary>
+ {!!personal.length&&<details><summary>Mes exercices filmés · {personal.length} vidéo(s)</summary>
+ <button onClick={()=>prefer('')}>Sélection automatique</button>
+ {personal.map(f=><div key={f.fileId}><strong>{f.titre}</strong>{Array.from(new Set(f.clips.map(c=>catalog[c.kind]?.[1]).filter(Boolean))).map(g=><button key={g} onClick={()=>{G(g);prefer(f.fileId);R(false)}}>{g}</button>)}</div>)}
+ <small>Les vidéos compatibles remplacent un exercice du même objectif. Les corrections de kata restent prioritaires. Vidéos désactivées durant les séances allégées.</small></details>}
+ <details open={!!source}><summary>Corriger un kata filmé</summary>
  <select aria-label="Vidéo de référence" style={{width:'100%',padding:12,fontSize:16}} value={source} onChange={e=>{const id=e.target.value;ctx.setData(old=>({...old,kataSource:id}));G('Mixte')}}>
  <option value="">Sans vidéo</option>{Array.from(choices,([id,label])=><option key={id} value={id}>{label}</option>)}</select>
  {source&&<button onClick={()=>V(source)}>Voir ou analyser la vidéo</button>}
@@ -169,7 +180,7 @@ function Daily({ctx,begin}){
  {source&&<p>{!report?'Lance l’analyse pour obtenir des exercices ciblés.':!report.tips.length?'Aucun conseil actif.':used>=3?'Trois séances terminées. Filme une nouvelle répétition pour comparer.':applied?'Correction intégrée · séance '+(used+1)+' / 3':'Corrections en attente. Choisis Mixte ou Renforcement lorsque ta forme le permet.'}</p>}
  {applied&&rotated.filter(t=>plan[4].some(x=>x[0]===drills[t.key]?.[0])).map(t=><p key={t.key}>{t.t.toFixed(1)} s · {t.cue} <b>{drills[t.key][0]}</b></p>)}
  <button onClick={()=>ctx.navigate('studio')}>Vidéos → Albums Photos</button></details>
- {select('Priorité',goal,G,['Mixte','Renforcement',...Object.keys(focus),'Étirements','Hanches et adducteurs','Souplesse des coups de pied'])}
+ {select('Priorité',goal,g=>{G(g);prefer('');R(false)},['Mixte','Renforcement',...Object.keys(focus),'Étirements','Hanches et adducteurs','Souplesse des coups de pied'])}
  {[[fatigue,F,'Fatigue'],[pain,D,'Douleur']].map(([v,set,label])=><label key={label}>{label} · {v}/10<input style={{display:'block',width:'100%',height:32,accentColor:'#155746'}} type="range" min="0" max="10" value={v} onChange={e=>set(Number(e.target.value))}/></label>)}
  {select('Zone à ménager',zone,Z,['Aucune','Bas du corps','Haut du corps','Autre ou plusieurs zones'])}
  <label><input type="checkbox" checked={stop} onChange={e=>X(e.target.checked)}/> Douleur vive, nouvelle, qui augmente ou gêne mes mouvements</label>
@@ -180,6 +191,8 @@ function Daily({ctx,begin}){
  <small>{plan[4].filter(x=>x[0]==='Échauffement').length} min d’échauffement incluses. {effort>=7?'Récupération, étirements doux uniquement.':plan[5]==='Allégé'?'Efforts courts et pauses longues.':''} {zone==='Bas du corps'?'Travail assis sans appuis actifs.':zone==='Haut du corps'?'Jambes uniquement.':''} Arrête dès qu’un mouvement fait mal.</small>
  {Object.hasOwn(focus,goal)&&!limited&&<small>Blocs ciblés · 15 s maximum puis 45 s de repos. Respecte le nombre de répétitions indiqué. {jumps&&minutes<9?'Format court · réception sans saut uniquement.':''}</small>}
  {plan[4].some(x=>x[3].startsWith('Renforcement'))&&<small>Par minute · {plan[5]==='Allégé'?20:cycle.work} s de travail, {plan[5]==='Allégé'?40:60-cycle.work} s de repos.</small>}
+ {plan[3].filter(x=>x[4]).map((x,i)=><details key={i}><summary>▶ {x[0]} · {x[4].title}</summary><Demo clip={x[4]}/></details>)}
+ {preferred&&!plan[3].some(x=>x[4])&&<small>Vidéo non intégrée à ce format. Vérifie la récupération, les corrections prioritaires et le temps disponible.</small>}
  <details><summary>Voir les exercices</summary>{plan[3].map(([a,b],i)=><p key={i}><b>{a}</b> — {b}</p>)}</details>
  <button className="run" disabled={cycle.done} onClick={launch}>{cycle.done?'Choisis un nouveau cycle':'Démarrer · '+clock(lengthOf(plan))}</button>
  </>}
@@ -201,7 +214,7 @@ export default function Coach({ctx}){
  {current?<><small>{p[4]?current[3]:'Tour '+current[3]+' / '+p[2]} · {clock(total-t)} restantes</small>
  <progress style={{width:'100%'}} max={total} value={t}/>
  <h3 aria-live="polite">{current[0]}</h3><strong style={{fontSize:48}}>{clock(current[2]-left)}</strong>
- <PoseCard name={current[0]} hint={current[1]}/><p>{current[1]}</p>
+ {current[4]?<Demo clip={current[4]} run={start!==null}/>:<PoseCard name={current[0]} hint={current[1]}/>}<p>{current[1]}</p>
  <button className="run" onClick={()=>{const n=Date.now();if(start===null){N(n);S(n)}else{E(elapsed+n-start);S(null)}}}>{start!==null?'Pause':elapsed?'Reprendre':'Démarrer'}</button>
  <small>Garde cette page ouverte. {!p[4]&&'Échauffe-toi 5 à 10 min avant de commencer.'} Arrête si tu ressens une douleur.</small>
  <details open={start===null}><summary>Déroulé du circuit</summary>{p[3].map(([a,b])=><p key={a+b}><b>{a}</b> — {b}</p>)}</details></>:<>
