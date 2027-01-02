@@ -1,3 +1,6 @@
+import Coach,{Guide} from './Coach.jsx'
+const sportViews=[["coach","Programmes"],["studio","Vidéos"],["technique","Fiches"],["training","Journal"]]
+const viewGroups=[sportViews,[["wellness","Bilan"],["health","Blessures"]],[["analytics","Statistiques"],["goals","Objectifs"]]]
 import Meals from './Meals.jsx'
 import {Utensils} from 'lucide-react'
 import AppleHealthLink from "./karatelife/AppleHealthLink.jsx";
@@ -31,15 +34,16 @@ import "./KarateLifeMobile.css";
 
 const ClassicDashboard = React.lazy(() => import("./App.jsx"));
 const MAIN_MENU = [
+ {id:"coach",label:"S’entraîner",icon:Play},{id:"guide",label:"Mode d’emploi",icon:BookOpen},
   {id:"meals",label:"Repas",icon:Utensils},
   { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
   { id: "studio", label: "Studio & vidéos", icon: Play },
   { id: "planning", label: "Planning 7 jours", icon: CalendarClock },
   { id: "training", label: "Entraînements", icon: CalendarDays },
-  { id: "technique", label: "Technique & vidéos", icon: BookOpen },
+  { id: "technique", label: "Fiches techniques", icon: BookOpen },
   { id: "competition", label: "Compétitions", icon: Trophy },
-  { id: "wellness", label: "Physique & mental", icon: Brain },
-  { id: "health", label: "Santé & récupération", icon: HeartPulse },
+  { id: "wellness", label: "Santé", icon: Brain },
+  { id: "health", label: "Blessures et douleurs", icon: HeartPulse },
   { id: "family", label: "Famille", icon: Users },
   { id: "analytics", label: "Statistiques", icon: ChartNoAxesCombined },
   { id: "goals", label: "Objectifs", icon: Target },
@@ -165,7 +169,7 @@ function Overview({ ctx }) {
             <button key={label} type="button" onClick={() => navigate(page)}><Icon size={24}/><span>{label}</span><ChevronRight size={15}/></button>)}
         </div>
       </Panel>
-      <Panel icon={HeartPulse} title="Santé & récupération" className="kl-card-health" action={<TextLink onClick={() => navigate("wellness")}>Mon bilan</TextLink>}>
+      <Panel icon={HeartPulse} title="Blessures et douleurs" className="kl-card-health" action={<TextLink onClick={() => navigate("wellness")}>Mon bilan</TextLink>}>
         <div className="kl-recovery-grid">
           <div><Heart size={18}/><small>Douleur</small><strong>{checkins[0] ? (checkins[0].pain ?? "—") + "/10" : "—"}</strong></div>
           <div><Moon size={18}/><small>Sommeil</small><strong>{sleepAvg != null ? sleepAvg.toFixed(1) + " h" : "—"}</strong></div>
@@ -195,7 +199,7 @@ function Training({ ctx }) {
   const start = range === "7j" ? pastDays(7)[0] : range === "30j" ? pastDays(30)[0] : "0000-01-01";
   const filtered = sessions.filter(s => s.date >= start);
   return <>
-    <PageHeading eyebrow="JOURNAL ATHLÈTE" title="Mes entraînements" sub="Chaque séance compte : volume, intensité, travail technique et corrections." action={formAction(open,"session","Ajouter une séance")}/>
+    <PageHeading eyebrow="JOURNAL ATHLÈTE" title="Journal des séances" sub="Chaque séance compte : volume, intensité, travail technique et corrections." action={formAction(open,"session","Ajouter une séance")}/>
     <div className="kl-summary-row"><Kpi icon={CalendarCheck2} label="Séances / semaine" value={stats.weekCount + "/" + stats.target} foot="Objectif personnel"/><Kpi icon={Clock3} label="Volume / semaine" value={hoursLabel(stats.weekMinutes)} foot="Durées renseignées"/><Kpi icon={Flame} label="Charge RPE × durée" value={String(stats.weekLoad)} foot="Unités internes (indicatif)"/></div>
     <div className="kl-content-grid"><Panel icon={Activity} title="Journal des séances" className="kl-span-wide" action={<div className="kl-tabs">{["7j","30j","Toutes"].map(x => <button key={x} className={range===x?"is-active":""} onClick={()=>setRange(x)}>{x}</button>)}</div>}>
       {filtered.length ? filtered.map(s => <div key={s.id} className="kl-record">
@@ -222,7 +226,7 @@ function Techniques({ ctx }) {
   const videos = [...new Set([...readJSON("karate_videos", []),...readJSON("kl_media_"+profile.id,[]),...data.techniques,...data.sessions].filter(v=>v.type!=="channel"&&!/youtube\.com\/(?:@|channel\/|c\/|user\/)/i.test(v.url||"")).map(v=>v.fileId||v.url||v.videoUrl).filter(Boolean))];
   const filtered = data.techniques.filter(t => (filter === "Toutes" || t.category === filter) && ((t.title||"") + " " + (t.notes||"")).toLowerCase().includes(query.toLowerCase()));
   return <>
-    <PageHeading eyebrow="MAÎTRISE TECHNIQUE" title="Technique & vidéos" sub="Mes katas, armes et corrections : un dossier évolutif, pas une simple liste." action={formAction(open,"technique","Nouvelle fiche")}/>
+    <PageHeading eyebrow="MAÎTRISE TECHNIQUE" title="Fiches techniques" sub="Mes katas, armes et corrections : un dossier évolutif, pas une simple liste." action={formAction(open,"technique","Nouvelle fiche")}/>
     <div className="kl-summary-row"><Kpi icon={BookOpen} label="Fiches personnalisées" value={String(data.techniques.length)} foot="Progression évaluée"/><Kpi icon={CheckCircle2} label="Ancienne base : acquis" value={String(mastered)} foot="Techniques marquées apprises"/><Kpi icon={Video} label="Vidéos enregistrées" value={String(videos.length)} foot="Studio et bibliothèque commune"/></div>
     <div style={{marginBottom:18}}><Primary onClick={()=>navigate("studio")} icon={Play}>Ouvrir le Studio et mes vidéos</Primary></div><div className="kl-content-grid"><Panel title="Mes techniques prioritaires" icon={Swords} className="kl-span-wide" action={<button type="button" className="kl-text-link" onClick={()=>navigate("legacy")}>Base technique existante <ChevronRight size={15}/></button>}>
       <div className="kl-filter-line"><input className="kl-search" aria-label="Rechercher une technique" placeholder="Rechercher un kata, un mouvement..." value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -284,7 +288,7 @@ function Wellness({ ctx }) {
   const point = readiness(latest);
   const weightData = [...checkins].filter(x=>x.weight!=="" && x.weight!=null).sort((a,b)=>a.date.localeCompare(b.date)).slice(-14).map(x=>({day:shortDate(x.date),weight:Number(x.weight)}));
   return <>
-    <PageHeading eyebrow="RÉCUPÉRATION & PRÉPARATION MENTALE" title="Physique & mental" sub="Suivre ton état chaque jour pour mieux comprendre tes variations de forme." action={formAction(open,"checkin","Faire mon bilan")}/>
+    <PageHeading eyebrow="RÉCUPÉRATION & PRÉPARATION MENTALE" title="Bilan quotidien" sub="Suivre ton état chaque jour pour mieux comprendre tes variations de forme." action={formAction(open,"checkin","Faire mon bilan")}/>
     <div className="kl-wellness-feature"><div><span className="kl-eyebrow">BILAN LE PLUS RÉCENT</span><h2>{latest ? longDate(latest.date) : "Pas encore de bilan"}</h2><p>Ton suivi est personnel : l'indice sert à observer des tendances, pas à poser un diagnostic.</p></div><Ring value={point} text="INDICE FORME"/></div>
     <div className="kl-kpis kl-kpis-wellness">
       <Kpi icon={BedDouble} label="Sommeil" value={latest?.sleep ? latest.sleep + " h" : "—"} foot="Dernier bilan"/>
@@ -305,7 +309,7 @@ function Health({ ctx }) {
   const { data, profile, open, edit, remove, navigate, checkins } = ctx;
   const old = readJSON("karate_health_" + profile.id, []);
   return <>
-    <PageHeading eyebrow="ÉTAT PHYSIQUE" title="Santé & récupération" sub="Un historique des gênes et blessures, pour ajuster ton entraînement de manière responsable." action={formAction(open,"injury","Ajouter un suivi")}/>
+    <PageHeading eyebrow="ÉTAT PHYSIQUE" title="Blessures et douleurs" sub="Un historique des gênes et blessures, pour ajuster ton entraînement de manière responsable." action={formAction(open,"injury","Ajouter un suivi")}/>
     <div className="kl-note kl-health-note"><AlertTriangle size={19}/> Ce journal n'est pas un outil de diagnostic. En cas de douleur persistante ou importante, consulte un professionnel de santé.</div>
     <div className="kl-content-grid"><Panel title="Registre des gênes et blessures" icon={HeartPulse} className="kl-span-wide">
       {data.injuries.length || (Array.isArray(old)&&old.length) ? <>
@@ -500,8 +504,8 @@ export default function KarateLife() {
     <aside className={cls("kl-sidebar",drawer&&"is-open")} aria-label="Navigation principale">
       <div className="kl-brand"><div className="kl-brand-emblem"><Swords size={27}/></div><div><strong>KARATÉ <em>LIFE</em></strong><small>PERFORMANCE COCKPIT</small></div></div>
       <div className="kl-sidebar-title">MON ESPACE SPORTIF</div>
-      <nav>{[1,2,0,3].map(i=>navItem(MAIN_MENU[i]))}</nav>
-      {[["Pratique",MAIN_MENU.slice(4,7)],["Suivi",MAIN_MENU.slice(7).filter(x=>x.id!=="family")],["Gestion",[MAIN_MENU[9],...OTHER_MENU]]].map(([name,links])=><details key={name} open={links.some(x=>x.id===tab)}><summary style={{cursor:"pointer",padding:"14px 18px",fontWeight:600}}>{name}</summary><nav>{links.map(navItem)}</nav></details>)}
+      <nav>{["dashboard","coach","meals","planning","wellness","competition","analytics","guide"].map(id=>navItem(ALL_MENU.find(x=>x.id===id)))}</nav>
+      <details open={["family","settings","legacy"].includes(tab)}><summary style={{cursor:"pointer",padding:"14px 18px"}}>Gestion</summary><nav>{[MAIN_MENU.find(x=>x.id==="family"),...OTHER_MENU].map(navItem)}</nav></details>
       <div className="kl-sidebar-footer"><div className="kl-mini-avatar">{activeProfile.nom?.charAt(0)}</div><div><strong>{activeProfile.nom}</strong><small>{activeProfile.type||"Athlète"} · Profil actif</small></div>
         <button className="kl-icon-button" aria-label="Changer de profil" onClick={()=>navigate("family")}><ChevronRight size={18}/></button></div>
     </aside>
@@ -514,6 +518,17 @@ export default function KarateLife() {
           <button className="kl-profile-pill" type="button" onClick={()=>navigate("family")}><span>{activeProfile.nom?.charAt(0)}</span><strong>{activeProfile.nom}</strong><ChevronDown size={14}/></button></div>
       </header>
       <main className="kl-content" id="contenu">
+        <style>{`
+.coachKL{max-width:650px;margin:auto;display:grid;gap:12px;padding:14px 0 90px;color:inherit}
+.coachKL :is(button,details){text-align:left;display:grid;gap:6px;background:white;color:#20382e;border:1px solid #deded5;padding:16px;border-radius:16px;cursor:pointer;font-size:16px}
+.coachKL p{line-height:1.5;margin:8px 0}
+.coachKL .run,.sportKL button[aria-pressed=true]{color:white;background:#155746}
+.sportKL{display:flex;gap:3px;padding:4px;background:#eaeae5;border-radius:15px;margin-bottom:16px}
+.sportKL button{flex:1 1 auto;background:transparent;border:0;border-radius:12px;color:#333;font-size:clamp(11px,3vw,15px);min-height:44px;padding:3px;cursor:pointer}
+`}</style>
+        {viewGroups.filter(g=>g.some(([v])=>v===tab)).map(g=><div className="sportKL" key={g[0][0]}>{g.map(([v,label])=><button key={v} aria-pressed={tab===v} onClick={()=>navigate(v)}>{label}</button>)}</div>)}
+        {tab==="coach"&&<Coach key={activeProfile.id} ctx={ctx}/>}
+        {tab==="guide"&&<Guide/>}
         <AppleHealthLink key={activeProfile.id} profile={activeProfile} setData={setData} tab={tab} plans={data.morningPlans}/>
         {tab==="meals"&&<Meals key={activeProfile.id} data={data} setData={setData}/>}
         {tab==="dashboard"&&<HomeV2 ctx={ctx}/>}
@@ -534,8 +549,8 @@ export default function KarateLife() {
       <footer className="kl-footer">KARATÉ LIFE · Le progrès se construit séance après séance · Copie locale sur cet appareil</footer>
     </div>
     <nav className="kl-bottom-nav" aria-label="Navigation mobile">
-      {[["dashboard",LayoutDashboard,"Accueil"],["studio",Play,"Studio"],["meals",Utensils,"Repas"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
-        <button key={id} type="button" aria-current={tab===id?"page":undefined} className={cls((tab===id||(id==="more"&&!["dashboard","studio","meals"].includes(tab)))&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
+      {[["dashboard",LayoutDashboard,"Accueil"],["coach",Play,"S’entraîner"],["meals",Utensils,"Repas"],["more",MoreHorizontal,"Plus"]].map(([id,Icon,label])=>
+        <button key={id} type="button" aria-current={(id==="coach"?sportViews.some(([v])=>v===tab):tab===id)?"page":undefined} className={cls((tab===id||(id==="coach"&&sportViews.some(([v])=>v===tab))||(id==="more"&&!["dashboard","meals"].includes(tab)&&!sportViews.some(([v])=>v===tab)))&&"is-active")} onClick={()=>id==="more"?setDrawer(true):navigate(id)}><Icon size={22}/><span>{label}</span></button>)}
     </nav>
     {modal&&<Editor key={modal.type+"-"+(modal.item?.id||"new")} modal={modal} onClose={()=>setModal(null)} onSave={onSave}/>}
     {feedback&&<div className="kl-toast" role="status" onClick={()=>setFeedback("")}>{feedback}<button type="button" aria-label="Fermer" onClick={()=>setFeedback("")}><X size={15}/></button></div>}
